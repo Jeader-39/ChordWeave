@@ -1,11 +1,26 @@
 ﻿# 和弦 ChordWeave v0.7.2 · Windows x64
- 
+
+> **Alpha · 开发预览版**
+>
+> 核心协作流程已实现，部分功能仍在验证。ACP 已通过两端短文本测试，多轮工具协作和文件产出仍待实测。建议先用示例材料体验。[反馈问题](https://github.com/Jeader-39/ChordWeave/issues) 时请移除密钥、个人路径和任务内容。
+
 [English](README.en.md) · [下载 Windows x64 版](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.7.2) · [模型设置](MODELS.md)
 
 和弦是一款多智能体协作桌面应用。你可以让一个模型拆解任务，多个模型并行执行，再由另一个模型复核交付物。团队共享你选中的记忆、技能和工具，每个音符代表一位可以单独配置的成员。
 
 **首次运行**请完整解压 Windows 压缩包，打开 ChordWeave.exe，在设置中选择产出目录，再到模型设置验证连接。需要 Windows x64、.NET Framework 4.8 和 WebView2 Runtime。程序不附带模型额度。在线任务会将所选内容发送给对应服务商，可能产生费用。
 
+
+## 开发路线
+
+- [x] 主控分工、并行执行与独立复核
+- [x] 共享记忆、Skills 和 MCP 工具中心
+- [x] 模型能力库与智能编排
+- [x] Antigravity 和 Codex 的 ACP 基础接入
+- [ ] ACP 权限管理与操作审批
+- [ ] 智能体持续会话与多轮工具协作
+- [ ] 并发文件操作冲突处理
+- [ ] macOS 与 Linux 桌面端
 
 ## 新版快速上手
 

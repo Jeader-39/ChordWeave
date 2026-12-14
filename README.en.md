@@ -1,5 +1,7 @@
 ﻿# ChordWeave 0.7.2 · Windows x64
 
+> **Alpha preview** · ACP has been tested with short text replies. Multi-turn tool use and file generation over ACP still need verification. [Report issues](https://github.com/Jeader-39/ChordWeave/issues) without including credentials or private data.
+
 ## Quick start
 
 Capabilities uses editable project estimates, local history and exact model IDs. These are not benchmark results. Pin seats in the note editor. Expand assignment details for base scores and reuse penalties. Enter economy ratings manually.

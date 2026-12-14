@@ -1,4 +1,5 @@
-﻿using System;
+﻿using System.Linq;
+using System;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
@@ -15,12 +16,13 @@ partial class ChordWeave:Form {
  static volatile bool English;
  static string Lang(string zh,string en){return English?en:zh;}
  const string Home="https://chordweave.invalid/";
- readonly WebView2 view=new WebView2{Dock=DockStyle.Fill,AllowExternalDrop=false};
+ readonly WebView2 view=new WebView2{Dock=DockStyle.Fill,AllowExternalDrop=true};
  readonly string folder;
  readonly NotifyIcon tray=new NotifyIcon();
  bool running,minimizeToTray,forceExit=false;
  string layout;
  [STAThread] static void Main(string[] args){
+  if(args.Length==2&&args[0]=="--acp-tools"){try{ForwardTools(args[1]);}catch{Environment.ExitCode=1;}return;}
   if(args.Length>=2&&args[0]=="--local-service"&&IsBuiltin(args[1])){
    serviceKind=args[1];
    try{
@@ -30,6 +32,7 @@ partial class ChordWeave:Form {
   }
   if(args.Length==1&&args[0]=="--chart-server"){try{ServeCharts();}catch{Environment.ExitCode=1;}return;}
 #if TEST
+  if(args.Length==1&&(args[0]=="--worker-check"||args[0]=="--worker-live")){WorkerCheck(args[0]=="--worker-live");return;}
   if(args.Length==1&&(args[0]=="--acp-check"||args[0]=="--acp-live")){AcpTest(args[0]=="--acp-live");return;}
   if(Environment.GetEnvironmentVariable("CHORDWEAVE_QUOTA_CHECK")=="1"){
    try{
@@ -180,7 +183,32 @@ minimizeToTray=File.Exists(Path.Combine(folder,"close-to-tray.flag"));
      if(!IsBuiltin(Str(q,"id"))&&!Approve("ChordWeave · MCP",Lang("仅运行可信程序。服务以当前用户权限运行，可访问目录之外的文件和网络。","Run only trusted programs. This service runs as your user and can access files outside the folder and the network.")+"\n\n"+Str(q,"exe")+"\n"+Encode(q["args"])+"\n"+ReadOutput()))throw new IOException(Lang("连接已取消","Connection cancelled"));
      value=await Task.Run(()=>Connect(q));break;
     case "toolClose":if(!running||outputRun==null)await Task.Run(()=>Disconnect(Str(q,"id")));break;
-    case "init":value=await Task.Run<object>(()=>{lock(gate)return new{acp=new{Codex=AcpOn("Codex"),Antigravity=AcpOn("Antigravity")},abilities=LoadAbilities(),outputDir=ReadOutput(),registry=LoadRegistry(),ranks=LoadRanks(),english=English,closeToTray=minimizeToTray,state=Json().Deserialize<Map>(Read()),skills=Library()};});break;
+    case "prepareFeedback":value=PrepareFeedback(q);break;
+    case "dropContext":{
+     if(running)throw new IOException("Busy");
+     var paths=e.AdditionalObjects.OfType<CoreWebView2File>().Select(x=>x.Path).ToArray();
+     value=await Task.Run(()=>DropContext(paths));break;}
+    case "scanSkills":{
+     if(running)throw new IOException("Busy");
+     string path=null;
+     if(Str(q,"mode")=="1"){
+      using(var pick=new OpenFileDialog{Filter="SKILL.md|SKILL.md",CheckFileExists=true}){
+       if(pick.ShowDialog(this)!=DialogResult.OK)break;
+       path=Path.GetDirectoryName(pick.FileName);
+      }
+     }else if(Str(q,"mode")=="2"){
+      using(var pick=new FolderBrowserDialog{ShowNewFolderButton=false}){
+       if(pick.ShowDialog(this)!=DialogResult.OK)break;
+       path=pick.SelectedPath;
+      }
+     }
+     value=await Task.Run(()=>ScanSkills(path==null?SkillRoots():new[]{path}));break;}
+    case "changeSkills":
+     if(running)throw new IOException("Busy");
+     value=await Task.Run(()=>ChangeSkills(q));break;
+    case "manifest":
+     value=await Task.Run(()=>RunFor(q).Finish());break;
+    case "init":value=await Task.Run<object>(()=>{lock(gate)return new{feedbackAddress=FeedbackAddress(),policy=Policy(),acp=new{Codex=AcpOn("Codex"),Antigravity=AcpOn("Antigravity")},abilities=LoadAbilities(),outputDir=ReadOutput(),registry=LoadRegistry(),ranks=LoadRanks(),english=English,closeToTray=minimizeToTray,state=Json().Deserialize<Map>(Read()),skills=Library()};});break;
     case "save":value=await Task.Run(()=>Save(q));break;
     case "catalog":value=await Task.Run(()=>Catalog(q));break; case "ask":value=await Task.Run(()=>Model(q,(kind,txt)=>Progress(id,kind,txt)));break;
     case "quota":value=await Task.Run(()=>Quota(q));break;
@@ -208,14 +236,19 @@ minimizeToTray=File.Exists(Path.Combine(folder,"close-to-tray.flag"));
        tray.ContextMenuStrip.Items[1].Text=Lang("退出","Quit");
      }
      value=English;break;
+    case "policy":{
+     string v=Str(q,"value");
+     if(running||outputRun!=null||!(v=="smart"||v=="ask"||v=="full"))throw new IOException("Busy or invalid policy");
+     if(v=="full"&&!Approve(Lang("完全授权","Full authorization"),Lang("后续任务将自动批准和弦收到的 ACP 与共享工具请求，包括外部工具、浏览器和桌面操作，可能修改文件或向外发送数据。此选择会一直保留，直到您更改。","Automatically allow ACP and shared tool requests, including desktop, browser and external actions. Files may change and data may leave this computer. This persists until changed."),true))throw new IOException(Lang("未更改授权","Authorization unchanged"));
+     File.WriteAllText(ModePath,v);value=Policy();break;}
     case "acpSet": case "acpCheck":{
      string provider=Str(q,"provider");
      if(running||outputRun!=null||!(provider=="Codex"||provider=="Antigravity"))throw new IOException(Lang("任务进行中或平台不可用","Busy or invalid provider"));
      if(op=="acpCheck"){
       value=await Task.Run(()=>AcpRun(provider,"",null,null,(k,t)=>{},false));
      }else{
-      string path=Path.Combine(folder,"acp-"+provider+".flag");
-      if((bool)q["enabled"])File.WriteAllText(path,"acp");else File.Delete(path);
+      string path=Path.Combine(folder,"native-"+provider+".flag");
+      if((bool)q["enabled"])File.Delete(path);else File.WriteAllText(path,"native");
      }
      break;}
     case "closeMode":

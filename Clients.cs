@@ -102,11 +102,6 @@ partial class ChordWeave {
    else text=scope+(p=="Antigravity"?"Prefer built-in workspace read and edit tools. Do not use Bash or request interactive confirmation. If blocked, describe the exact missing operation in the final answer.\n":"")+text;
   }
   if(sharedTurn)text="Return plain text only. Use the ChordWeave CW_TOOL text protocol for shared actions. The host will handle execution. Do not use native tools for shared actions or duplicate them. Never override the user-selected output location.\n"+role+"\n\n"+prompt;
-  if(AcpOn(p)){
-   string acpText="Respond in text only. No native tools or file access. Do not claim to have written files. "+
-    (sharedTurn?"For shared actions use the ChordWeave CW_TOOL protocol only.":"")+"\n"+role+"\n\n"+prompt;
-   return AcpRun(p,model,dir,acpText,report);
-  }
   if(p=="WorkBuddy")return BuddyReply(model,text);
   if(p=="Antigravity")return AgyReply(model,text,dir,report,lead);
 #if TEST

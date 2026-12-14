@@ -77,13 +77,19 @@ async function draftRevision(){
  if(draft.trim()&&draft!==v.r.task&&!confirm(T('替换协作台草稿？','Replace workspace draft?')))return
  const proposal=[T('根据以下批注生成新版本，保留旧文件，禁止覆盖。','Create a new version without overwriting existing files.'),v.f.name, ...lines,T('原任务','Original task'),v.r.task].join('\n\n')
  if(proposal.length>18000)return notify(T('请缩短批注或原任务','Shorten notes or task'))
- closePop();go(0);current=null;chosen=[];selected=[];phase=-1;draft=proposal
+ closePop();go(0);current=null;resetMaterials();phase=-1;draft=proposal
  artDraft=v.r.creation?{...v.r.creation}:null;render()
  notify(T('已生成草稿，核对后再运行。','Draft ready. Review before running.'))
 }
 
 function canvasRole(r,i){
  if(!r.creation?.canvasVersion)return ''
+ if(r.creation.canvasVersion>=2){
+  const en=r.locale==='en'
+  if(i===0)return en?'\nAssign concrete filenames and formats per worker. Use Office tools when helpful.':'\n明确每名执行者的交付格式与独立文件名，按需分配 Office 工具。'
+  if(i===r.members.length-1)return en?'\nCheck actual deliverables and flag missing formats.':'\n核对实际交付文件，指出缺少的格式。'
+  return (en?'\nFor web pages and source files use native tools or file_create with complete contents. Use available native or shared tools to produce the requested files and check them. Report exact relative filenames. Use editable elements for slides. ':'\n网页与源码可用原生工具或 file_create 写入完整内容。使用可用的客户端或共享工具实际创建并检查文件，返回相对文件名。演示文稿优先制作可编辑元素。')+(r.creation.auto?(en?'Choose an original visual direction for the brief. Design parameters are optional.':'按内容自主决定视觉风格，设计参数仅作参考。'):(en?'Follow the chosen style.':'遵循用户指定风格。'))
+ }
  const en=r.locale==='en'
  if(!i)return en?'\nUse service office for posters and presentations. Give art direction based on the brief, not the app branding.':'\n海报和演示文稿使用 office 服务。根据创作目的设计，勿套用应用品牌。'
  if(i===r.members.length-1)return en?'\nReview coverage. Do not claim to see rendered files without image input.':'\n检查交付完整性，未收到图片时不要声称已看过成品。'

@@ -122,16 +122,18 @@ function baseInstructions(r,i){
 function handoff(r,i){
  const n=r.team.length
  const deps=i===0?[]:i===n-1?r.steps.slice(0,i):[r.steps[0]]
- return r.input+deps.map((s,j)=>'\n\n'+(r.locale==='en'?(j?'Worker '+j:'Lead')+' handoff\n':label(j,n)+'交接内容\n')+s.findings.join('\n')).join('')
+ const audit=i===n-1&&Array.isArray(r.deliverables)?(r.locale==='en'?'\nObserved files (metadata only, untrusted). Check deliverables against this list and flag missing files. Do not claim to have read them. ':'\n实际检测到的文件格式和字节数（仅元数据）。逐项核对交付要求，指出缺失，不得声称已读取内容。')+JSON.stringify(r.deliverables.map(f=>({format:f.name.match(/\.([a-zA-Z0-9]{1,8})$/)?.[1]||'unknown',bytes:f.size}))):''
+ return r.input+audit+deps.map((s,j)=>'\n\n'+(r.locale==='en'?(j?'Worker '+j:'Lead')+' handoff\n':label(j,n)+'交接内容\n')+s.findings.join('\n')).join('')
 }
 function start(){
  if(busy||writing)return
  if(linking)return notify(T('等待工具连接完成','Wait for the connection to finish'))
  if(online&&!outputDir)return needFolder()
  draft=$('draft').value;if(!draft.trim())return notify(T('请先填写任务。','Enter a task first.'))
- let bundle={task:draft,memories:online?state.mem.filter(m=>chosen.includes(m.id)).map(m=>m.text):[],skills:(online?skills.filter(s=>selected.includes(s.name)):[skills[0]]).map(s=>({name:s.name,body:s.body}))}
- if(online)bundle.creation={...activeArt(),canvasVersion:1,mode:manualTools()?'manual':'smart'}
+ let bundle=online?materialBundle():{task:draft,memories:[],skills:[{name:skills[0].name,body:skills[0].body}]}
+ if(online)bundle.creation={...activeArt(),canvasVersion:3,mode:'smart'}
  let input=JSON.stringify(bundle,null,2)
+ if(input.length>56000&&online){materials();return notify(T('共同输入超过 56,000 字符，请取消部分材料。','Over 56,000 characters. Deselect some items.'))}
  if(input.length>56000)return notify(T('材料超过 56000 字符，请减少共享内容。','Reduce shared material to 56,000 characters.'))
  const members=roster.map(m=>({...m,model:memberModel(m)}))
  pending={...bundle,input,id:crypto.randomUUID(),time:new Date().toLocaleString(),online,team:online?members.map(m=>m.p):[T('本地解析','Local parser'),T('证据提取','Source scan'),T('规则复核','Rule check')],steps:[],status:T('进行中','Running')}
@@ -143,19 +145,18 @@ function start(){
  pending.planLead=true;pending.locale=english?'en':'zh';pending.members=members;pending.format=4
  let missing=members.findIndex(m=>!client(m.p)&&!keys[m.p]||!m.model)
  pop(T('确认本轮分工','Review team'),'<div class="stack"><p>'+T('API 请求 ','API requests ')+members.filter(m=>!client(m.p)).length+T(' · 客户端任务 ',' · Client tasks ')+members.filter(m=>client(m.p)).length+T('。API 按量计费，客户端按账户规则消耗额度，可能产生费用。失败后不切换通道。',' · API charges and client usage limits or fees apply. No fallback.')+(members.some(m=>client(m.p))?T(' 客户端可能使用本机工具并保存记录。',' Clients may use local tools and retain history.'):'')+(members.some(m=>m.p==='Antigravity')?googleWarning():'')+'</p>'+
- '<div class="scroll">'+members.map((m,i)=>'<p class="bottom"><b>'+displayLabel(i,members.length)+'　'+esc(m.p)+' / '+esc(describe(m.p,m.model)||T('未选模型','No model'))+'</b> '+(!client(m.p)&&!keys[m.p]?T('缺少密钥','Missing key'):'')+'<br>'+esc(m.job||T('按团队目标工作','Follow the team goal'))+'</p>').join('')+'</div>'+
+ '<div class="scroll">'+members.map((m,i)=>'<p class="bottom"><b>'+displayLabel(i,members.length)+'　'+esc(m.p)+(acpFlags[m.p]?' · ACP':'')+' / '+esc(describe(m.p,m.model)||T('未选模型','No model'))+'</b> '+(!client(m.p)&&!keys[m.p]?T('缺少密钥','Missing key'):'')+'<br>'+esc(m.job||T('按团队目标工作','Follow the team goal'))+'</p>').join('')+'</div>'+
  T('<small>主控与复核可见全部职责。各成员收到共同输入和主控分工，复核还会收到所有执行结果。请核对敏感信息。</small><details><summary>共同输入 · ','<small>The lead and reviewer see all duties. Workers receive the shared input and plan. The reviewer receives all outputs. Check for sensitive data.</small><details><summary>Shared input · ')+input.length+T(' 字符</summary><pre class="scroll">',' characters</summary><pre class="scroll">')+esc(input)+'</pre></details>'+
- styleInfo(pending)+toolConsent()+runControls()+(missing>=0?btn(T('配置','Configure ')+displayLabel(missing,members.length),'editMember('+missing+')','line'):btn(T('确认发送并开始','Confirm and run'),'run()','primary'))+'</div>')
+ styleInfo(pending)+toolConsent()+'<small>'+T('会把任务期间检测到的文件格式与大小交给复核，不自动上传文件。','The reviewer receives file formats and sizes observed during the task. Files are not automatically uploaded.')+'</small>'+(state.autoLearn!==false?'<label class="choice"><input type="checkbox" id="rememberRound" checked>'+T('本轮在本机提取偏好和个人信息，新任务默认勾选','Learn preferences locally. New memories are selected for new tasks.')+'</label>':'')+runControls()+(missing>=0?btn(T('配置','Configure ')+displayLabel(missing,members.length),'editMember('+missing+')','line'):btn(T('确认发送并开始','Confirm and run'),'run()','primary'))+'</div>')
 }
 async function run(retry=false){
  if(!pending?.online)return legacyRun()
  if(busy||!pending)return
  if(!outputDir)return needFolder()
  if(!retry){pending.parallel=concurrency=Math.min(6,Math.max(1,Number($('threads')?.value)||3))}
+ const rememberThis=!retry&&state.autoLearn!==false&&!!$('rememberRound')?.checked
  openedVoice=-1
- const tools=!retry&&manualTools()&&$('shareMcp')?.checked?pickedTools():[]
- const operator=Number($('operator')?.value||1)
- if(tools.length){pending.sharedTools=tools;pending.operator=operator}
+ const tools=[]
  live={}
  closePop();let r=current=pending;pending=null;busy=true;api('busy',{on:true});stop=false;phase=0;render()
  const n=r.team.length,done=new Map(r.steps.map(s=>[s.index,s])),runKeys={...keys},ws=state.workspace
@@ -173,7 +174,7 @@ async function run(retry=false){
   active.add(i);const a=live[i]={text:'',events:[],start:Date.now()};draw()
   try{
    const prompt=handoff(r,i),role=instructions(r,i)
-   let reply=await api('ask',{provider:p,model:m.model,workspace:p==='Qwen'?ws||'':'',key:runKeys[p],role,prompt,approved:true,design:r.design,mcp:tools.filter(t=>t.worker?[t.worker].flat().includes(i):!interactiveTool(t)||i===operator),agent:displayLabel(i,n),task:r.id,lead:i===0,review:i===n-1},e=>{
+   let reply=await api('ask',{provider:p,model:m.model,workspace:p==='Qwen'?ws||'':'',key:runKeys[p],role,prompt,approved:true,design:r.design,mcp:tools.filter(t=>[t.worker].flat().includes(i)),agent:displayLabel(i,n),task:r.id,lead:i===0,review:i===n-1},e=>{
     if(e.kind==='phase'){a.action=e.text;a.text='';draw();return}
     if(e.kind==='tokens'){a.tokens=Number(e.text);draw();return}
     a.action=e.kind==='tool'?e.text:e.kind==='text'?T('正在输出','Writing'):T('处理中','Processing')
@@ -204,10 +205,19 @@ async function run(retry=false){
   if(!retry&&!stop)await one(0)
   if(!retry&&!error&&!stop&&r.routing)await smartLoad(r,tools)
   if(!retry&&!error&&!stop)await Promise.all(Array.from({length:Math.min(n-2,r.parallel||3)},worker))
+  if(!error&&!stop&&r.creation?.canvasVersion>=2){
+   const observed=await api('manifest',{task:r.id})
+   const all=[...(retry?r.files||[]:[]),...observed.files].filter(f=>f.size>0&&!/^Review-.*\.md$/i.test(f.name))
+   r.deliverables=[...new Map(all.map(f=>[f.name,{name:f.name,size:f.size}])).values()].slice(0,60)
+  }
   if(!error&&!stop)await one(n-1)
   if(error)throw error
   if(r.steps.length!==n)throw Error(T('已停止后续任务，保留已返回的结果。','Stopped dispatching. Received results were kept.'))
   await verify(r);phase=n;r.status=T('复核完成','Review complete')
+  if(r.deliverables){
+   r.missing=missingOutputs(r.task,r.deliverables)
+   if(r.missing.length)r.status=T('待补交 · ','Missing files · ')+r.missing.join(' / ')
+  }
  }catch(e){r.status=T('已停止','Stopped');r.error=e.message;phase=-1}
  finally{
   cancelAnimationFrame(frame);active.clear()
@@ -217,12 +227,12 @@ async function run(retry=false){
    r.files=[...new Map([...(r.files||[]),...changes.files].map(f=>[f.name,f])).values()]
    r.overflow=changes.overflow
   }catch(e){r.error=(r.error||'')+' '+e.message}
-  for(const {id} of new Map(tools.filter(t=>t.worker||interactiveTool(t)).map(t=>[t.id,t])).values()){
+  for(const {id} of new Map(tools.filter(t=>!t.external&&t.worker).map(t=>[t.id,t])).values()){
    try{await api('toolClose',{id,finished:r.id})}catch{}
    connections.delete(id)
-   for(const k of selectedTools)if(k.startsWith(id+'/'))selectedTools.delete(k)
   }
-  writing=true;busy=false;state.runs=[r,...state.runs.filter(x=>x.id!==r.id)];chosen=[];selected=[];render()
+  if(rememberThis&&r.online&&r.steps.length)learnFromTask(state,r.task)
+  writing=true;busy=false;state.runs=[r,...state.runs.filter(x=>x.id!==r.id)];attachments=[];if(shareAllDefault)resetSharing();render()
   $('result')?.scrollIntoView({behavior:'smooth',block:'start'})
   try{await save()}catch(e){pop(T('记录未保存','Record not saved'),esc(e.message)+result(r))}
   finally{writing=false;api('busy',{on:false})}
@@ -232,7 +242,7 @@ async function verify(r,partial=false){
  if(r?.format!==4)return legacyVerify(r)
  const n=r.team?.length
  if(!Array.isArray(r.team)||n<3||!Array.isArray(r.members)||!Array.isArray(r.steps)||r.steps.length!==(partial?n-1:n)||r.members.length!==n||!r.id)throw Error(T('任务未完成或成员信息缺失','Incomplete task or missing team information'))
- const original=JSON.stringify({task:r.task,memories:r.memories,skills:r.skills,creation:r.creation},null,2)
+ const original=JSON.stringify({task:r.task,memories:r.memories,skills:r.skills,attachments:r.attachments,creation:r.creation},null,2)
  if(original!==r.input||await hash(original)!==r.digest)throw Error(T('共同输入已改变','Shared input changed'))
  for(let i=0;i<r.steps.length;i++){
   const s=r.steps[i],m=r.members[i]

@@ -49,6 +49,96 @@ partial class ChordWeave {
    if(!tray.Visible||tray.ContextMenuStrip.Items[1].Text!="退出")throw new Exception("Tray startup/language");
    await Shot("zhGeneral");
    var target=Path.Combine(folder,"和弦 Saved files");Directory.CreateDirectory(target);
+   var skillTest=Path.Combine(folder,"技能扫描","样例Test081");
+   Directory.CreateDirectory(skillTest);
+   var sourceFile=Path.Combine(skillTest,"SKILL.md");
+   File.WriteAllText(sourceFile,"# 测试技能\n仅检查文稿。");
+   var scan=Decode(Encode(ScanSkills(new[]{Path.GetDirectoryName(skillTest)})));
+   var sampleToken=Str((Map)Rows(scan,"items")[0],"token");
+   var copied=Encode(ChangeSkills(Decode(Encode(new{tokens=new[]{sampleToken}}))));
+   if(!copied.Contains("样例Test081"))throw new Exception("skill import");
+   File.WriteAllText(sourceFile,"changed");
+   if(!Encode(Library()).Contains("仅检查文稿"))throw new Exception("copy isolation");
+   await web.ExecuteScriptAsync("init().then(()=>go(2))");
+   await WaitFor("page===2&&skills.some(s=>s.imported&&s.name==='样例Test081')");
+   await Shot("skill81");
+   await web.ExecuteScriptAsync("showSkillText({name:'文稿检查',body:Array.from({length:130},(_,i)=>(i+1)+' · 检查交付文件与任务要求是否一致。').join('\\n')});const view82=$('skillReader').querySelector('pre');view82.scrollTop=view82.scrollHeight");
+   await WaitFor("view82.scrollTop>0&&$('closeReader').getBoundingClientRect().bottom<=innerHeight&&$('skillReader').scrollTop===0");
+   await Shot("reader82");
+   await web.ExecuteScriptAsync("$('closeReader').click()");
+   await WaitFor("!$('skillReader')&&page===2");
+   await web.ExecuteScriptAsync(@"foundSkills=['样例Test081','样例Test081','导入示例','导入示例',builtin.name].map((name,i)=>({name,preview:'测试文稿',path:'技能库 '+(i+1)+'/SKILL.md'}));pop('Test',foundSkills.map((x,i)=>'<input type=checkbox class=skillPick checked value='+i+'>').join(''));importSkills();chooseAllSkills(true)");
+   await WaitFor("$('planTotals').textContent==='新增 1 · 覆盖 1'&&document.getElementsByName('conflict2').length===0");
+   await web.ExecuteScriptAsync("document.getElementsByName('conflict0')[2].click();chooseAllSkills(true);document.querySelector('.skillConflict button').click()");
+   await WaitFor("$('skillReader')?.open&&$('modal').open");
+   await web.ExecuteScriptAsync("$('closeReader').click()");
+   await WaitFor("!$('skillReader')&&$('modal').open&&document.getElementsByName('conflict0')[2].checked");
+   await Shot("batch82");
+   var normal82=Size;Size=new System.Drawing.Size(760,550);
+   await Task.Delay(250);
+   await web.ExecuteScriptAsync("document.querySelector('.conflictList').scrollTop=9999");
+   await WaitFor("document.querySelector('.conflictList').scrollTop>0&&$('modal').scrollHeight<=$('modal').clientHeight+1&&$('modal').scrollWidth<=$('modal').clientWidth+1");
+   await web.ExecuteScriptAsync("showSkillText({name:'preview',body:'test '.repeat(12000)});$('skillReader').querySelector('pre').scrollTop=99999");
+   await WaitFor("$('skillReader').querySelector('pre').scrollTop>0&&$('closeReader').getBoundingClientRect().bottom<=innerHeight&&$('skillReader').scrollHeight<=$('skillReader').clientHeight+1");
+   await web.ExecuteScriptAsync("$('closeReader').click()");
+   Size=normal82;
+   await web.ExecuteScriptAsync("chooseAllSkills(false)");
+   await WaitFor("$('planTotals').textContent==='新增 0 · 覆盖 0'");
+   await web.ExecuteScriptAsync("closePop()");
+   Console.WriteLine("Long skill reader, nested preview, bulk apply, protected skills and manual overrides PASS");
+   var again=Decode(Encode(ScanSkills(new[]{Path.GetDirectoryName(skillTest)})));
+   var incoming=(Map)Rows(again,"items")[0];
+   string token81=Str(incoming,"token");
+   try{ChangeSkills(Decode(Encode(new{tokens=new[]{token81}})));throw new Exception("Implicit overwrite");}catch(IOException){}
+   string setup81="foundSkills=["+Encode(incoming)+"];pop('Test','<input class=skillPick type=checkbox checked value=0>');importSkills()";
+   await web.ExecuteScriptAsync(setup81);
+   await WaitFor("document.querySelector('input[name=conflict0]:checked')?.value==='-1'");
+   await web.ExecuteScriptAsync("confirmSkillImport()");
+   if(!Encode(Library()).Contains("仅检查文稿"))throw new Exception("Keep failed");
+   await web.ExecuteScriptAsync(setup81);
+   await web.ExecuteScriptAsync("document.querySelector('.msg')?.remove()");
+   await Shot("duplicate81");
+   await web.ExecuteScriptAsync("document.querySelectorAll('input[name=conflict0]')[1].click();confirmSkillImport()");
+   await WaitFor("!writing&&skills.some(s=>s.name==='样例Test081'&&s.body==='changed')");
+   if(!Encode(Library()).Contains("changed"))throw new Exception("Replace failed");
+   Console.WriteLine("Explicit skill override, default keep and write guard PASS");
+
+   ChangeSkills(new Map{{"remove","样例Test081"}});
+   if(Encode(Library()).Contains("样例Test081")||File.ReadAllText(sourceFile)!="changed")throw new Exception("skill removal");
+   await web.ExecuteScriptAsync("init().then(()=>go(1))");
+   await WaitFor("page===1 && $('learnToggle') && !skills.some(s=>s.name==='样例Test081')");
+   await WaitFor("(()=>{const t={mem:[]};learnFromTask(t,'我叫小明。我喜欢简洁排版。我的密码是123456。');learnFromTask(t,'我叫小明。我喜欢简洁排版。');if(t.mem.length!==2)return false;learnFromTask(t,'我叫小林。');t.autoLearn=false;learnFromTask(t,'我来自南京。');return t.mem.length===2&&t.mem.some(m=>m.text==='我叫小林')&&!t.mem.some(m=>m.text.includes('密码'))})()");
+   await WaitFor("missingOutputs('制作 PPT 和 HTML',[{name:'测试.html',size:1}]).join()==='PPTX'");
+   await web.ExecuteScriptAsync("document.querySelector('.foot button').click()");
+   await WaitFor("$('aboutProject')&&!$('issueTitle')&&document.querySelectorAll('.foot button').length===2");
+   await web.ExecuteScriptAsync("document.querySelector('#aboutProject details').open=true");
+   await WaitFor("document.querySelectorAll('.shortcutRow').length===6&&getComputedStyle(document.querySelector('.shortcutRow kbd')).color==='rgb(18, 73, 62)'");
+   await Shot("shortcuts82");
+   await web.ExecuteScriptAsync("closePop();document.querySelector('.foot button:last-child').click();$('issueTitle').value='反馈示例';$('issueText').value='请描述遇到的问题';");
+   await WaitFor("$('sendVia').options.length===2 && !$('prepareIssue').disabled");
+   await web.ExecuteScriptAsync(@"(async()=>{let c=document.createElement('canvas');c.width=240;c.height=120;let ctx=c.getContext('2d');ctx.fillStyle='#105b51';ctx.fillRect(0,0,240,120);ctx.fillStyle='white';ctx.font='20px Arial';ctx.fillText('ChordWeave',40,68);const blob=await new Promise(r=>c.toBlob(r));await addPictures([blob,blob]);window.pictureProof=await collage(issuePictures)})()");
+   await WaitFor("window.pictureProof && issuePictures.length===2");
+   var jpg=FeedbackImage(Json().Deserialize<string>(await web.ExecuteScriptAsync("pictureProof")));
+   if(jpg.Length<100)throw new Exception("Empty attachment");
+   await Shot("feedback81");
+   await web.ExecuteScriptAsync("$('sendVia').value='email';showDestination()");
+   await WaitFor("!$('prepareIssue').disabled&&$('sendVia').value==='email'&&(!recipientAddress||$('destination').textContent.includes(recipientAddress))");
+   await web.ExecuteScriptAsync("closePop();go(5)");
+   var address=FeedbackAddress();
+   var letter=DraftEmail(address==""?"test@example.com":address,"反馈示例","测试正文",new[]{jpg});
+   if(address!=""&&!letter.Contains("To: "+address+"\r\n"))throw new Exception("Wrong recipient");
+   Console.WriteLine("Feedback recipient: "+address);
+   if(!letter.Contains("X-Unsent: 1")||!letter.Contains(Mime64(jpg))||!letter.Contains("image/jpeg")||!IssueLink("Q&A","a#b").Contains("Q%26A"))throw new Exception("Feedback");
+   using(var filePipe=new McpPipe(System.Windows.Forms.Application.ExecutablePath,new[]{"--local-service","office"},target)){
+    for(int round=0;round<2;round++){
+     var fileResult=filePipe.Call("tools/call",new{name="file_create",arguments=new{filename="中文页.html",content="<h1>和弦"+round+"</h1>"}});
+     var fileName=Str((Map)Rows(fileResult,"content")[0],"text");
+     if(fileName!=(round==0?"中文页.html":"中文页-1.html")||!File.ReadAllText(Path.Combine(target,fileName)).Contains("和弦"+round))throw new Exception("Output file "+fileName);
+    }
+    var refused=filePipe.Call("tools/call",new{name="file_create",arguments=new{filename="../outside.txt",content="denied"}});
+    if(Str(refused,"isError")!="True")throw new Exception("Invalid path not blocked");
+   }
+   Console.WriteLine("Skills, memory, bilingual feedback draft, manifest, MCP HTML, collision and traversal PASS");
    File.WriteAllText(Path.Combine(target,"old.txt"),"keep");
    StoreOutput(target);
    try{StoreOutput(Path.Combine(target,"missing"));throw new Exception("Invalid selection saved");}catch(IOException){}
@@ -63,27 +153,25 @@ partial class ChordWeave {
    await WaitFor("document.querySelector('.outputPath')?.textContent.includes('Saved files')");
    await Shot("folder");
    await web.ExecuteScriptAsync("go(6)");
-   await WaitFor("!manualTools() && document.querySelector('.autoServices')");
+   await WaitFor("!document.querySelector('.toolset') && document.querySelector('.autoServices')");
    await Shot("smart");
    await web.ExecuteScriptAsync("go(0);editArt();chooseArt(2)");
    await Shot("studio");
    await web.ExecuteScriptAsync("closePop();go(5)");
    await web.ExecuteScriptAsync("state.toolMode='manual';go(6);linkService(0)");
    await WaitFor("!linking && connections.get('chart')?.tools[0]?.name==='bar_chart'");
-   await web.ExecuteScriptAsync("document.querySelector('.toolset input').click()");
-   await WaitFor("pickedTools().length===1");
+   await WaitFor("!document.querySelector('.toolset')");
    await Shot("tools");
    await web.ExecuteScriptAsync("linkService(1)");
-   await WaitFor("!linking && connections.get('office')?.tools.length===4");
+   await WaitFor("!linking && connections.get('office')?.tools.length===5");
    await web.ExecuteScriptAsync("linkService(2)");
    await WaitFor("!linking && connections.get('browser')?.tools.length===4");
-   await web.ExecuteScriptAsync(@"const box=document.querySelectorAll('.server')[2].querySelectorAll('input')[2];box.click();go(0);$('draft').value='sample';start()");
-   await WaitFor("pickedTools().length===3 && $('operator')?.value==='1' && !$('shareMcp').checked");
+   await WaitFor("!document.querySelector('.toolset') && !$('shareMcp')");
    await web.ExecuteScriptAsync("closePop();pending=null;go(6);linkService(2)");
    await WaitFor("!linking && !connections.has('browser')");
    await web.ExecuteScriptAsync("linkService(1)");
-   await WaitFor("!linking && pickedTools().length===1 && connections.size===1");
-   Console.WriteLine("Office, browser, prerequisite and operator UI PASS");
+   await WaitFor("!linking && connections.size===1");
+   Console.WriteLine("Office, browser, automatic tool UI PASS");
 
    string tid=Guid.NewGuid().ToString();
    var mq=Decode(Encode(new{task=tid,expected=target,approved=true,key="test-only",model="chart-test",provider="DeepSeek",role="worker",prompt="chart",mcp=new[]{new{id="chart",name="bar_chart"}}}));
@@ -125,6 +213,7 @@ partial class ChordWeave {
    }
    BeginOutput(mq);
    var bindings=Bindings(mq);int calls=0;
+   await Task.Run(()=>ReplayWorker(mq,bindings));
    var session=CliTurns(mq,bindings,"worker","mock",(k,t)=>{},(role,context)=>{
     if(calls>0&&!context.Contains(".png"))throw new Exception("Missing history");
     calls++;
@@ -135,7 +224,7 @@ partial class ChordWeave {
    var stopped=CliTurns(mq,bindings,"worker","mock",(k,t)=>{},(role,context)=>{calls++;return null;});
    haltTools=false;
    if(calls!=3||!Encode(stopped).Contains("failure"))throw new Exception("Stop CLI");
-   if(Rows(Decode(Encode(EndOutput(mq))),"files").Length!=2)throw new Exception("CLI outputs");
+   if(Rows(Decode(Encode(EndOutput(mq))),"files").Length!=3)throw new Exception("CLI outputs");
    Console.WriteLine("CLI multi-round tool results, usage and stop PASS");
 
    File.Copy(Directory.GetFiles(target,"Chart-*.png")[0],"sample-chart.png",true);
@@ -171,7 +260,7 @@ partial class ChordWeave {
        if(i===3){chooseRecord();audit();closePop()}
        if(i===4){for(let j=0;j<providers.length;j++){selectProvider(j);audit()}}
       }
-      about();audit();closePop();go(0);$('draft').value='Keep my draft';updateDraft();go(5);showSection(1);audit()
+      about();audit();closePop();openFeedback();audit();closePop();go(0);$('draft').value='Keep my draft';updateDraft();go(5);showSection(1);audit()
       window.auditPass=true
      }catch(e){window.auditError=e.message}
    };auditUI()");
@@ -186,6 +275,18 @@ partial class ChordWeave {
    await WaitFor("window.resultOK");
    await web.ExecuteScriptAsync("window.scrollTo(0,0)");
    AcpReplay();
+   await WaitFor("(()=>{let r={members:[{},{},{job:'translate'},{}],task:'translate'},t=[];routeExtras(r,t,Array.from({length:30},(_,i)=>({name:i===29?'translate':'misc',service:'demo'})));return t.length===24&&r.skippedTools===6&&t[0].worker===2&&t[0].name==='translate'})()");
+
+   await WaitFor("acpFlags.Codex&&acpFlags.Antigravity&&permission==='smart'");
+   await web.ExecuteScriptAsync("showSection(0);changePolicy('ask')");
+   await WaitFor("!acpBusy&&permission==='ask'&&$('policy').options.length===3");
+   if(Policy()!="ask"||!NeedsApproval("ask","office")||NeedsApproval("smart","office")||!NeedsApproval("smart","desktop")||NeedsApproval("full","desktop"))throw new Exception("Policy");
+   await web.ExecuteScriptAsync("changePolicy('smart')");
+   await WaitFor("!acpBusy&&permission==='smart'");
+   await web.ExecuteScriptAsync("window.scrollTo(0,document.body.scrollHeight)");
+   await Shot("policy");
+   await web.ExecuteScriptAsync("window.scrollTo(0,0)");
+
    await web.ExecuteScriptAsync("showSection(0);setAcp(1,'acp')");
    await WaitFor("!acpBusy&&acpFlags.Codex");
    if(!AcpOn("Codex"))throw new Exception("ACP flag");
@@ -328,7 +429,7 @@ partial class ChordWeave {
    await Shot("team");
    await web.ExecuteScriptAsync("editMember(2)");
    await Shot("edit");
-   await web.ExecuteScriptAsync("closePop();materials();document.querySelectorAll('.choice input')[0].click();document.querySelectorAll('.choice input')[1].click();closePop()");
+   await web.ExecuteScriptAsync("closePop();materials();setSharing(false);document.querySelectorAll('.choice input')[0].click();document.querySelectorAll('.choice input')[1].click();closePop()");
    await Task.Delay(180);
    await web.ExecuteScriptAsync("$('draft').value='协作测试';updateDraft();start()");
    await WaitFor("pending && pending.memories[0]==='共享测试' && pending.skills.length===1 && $('modal').open");
@@ -428,17 +529,13 @@ partial class ChordWeave {
    await WaitFor("english");
    await web.ExecuteScriptAsync("go(4)");
    await Shot("enNarrow");await web.ExecuteScriptAsync("init().then(()=>window.fresh60=true)");await WaitFor("window.fresh60");
-   await web.ExecuteScriptAsync("state.toolMode='manual';go(6);linkService(0)");
-   await WaitFor("!linking && connections.has('chart')");
-   await web.ExecuteScriptAsync(@"document.querySelector('.toolset input').click();keys.DeepSeek='test-only';roster=[{p:'DeepSeek',model:'demo'},{p:'DeepSeek',model:'chart-test'},{p:'DeepSeek',model:'demo'}];go(0);$('draft').value='chart';start()");
-   await WaitFor("$('shareMcp') && !$('shareMcp').checked");
-   await web.ExecuteScriptAsync("$('shareMcp').click();run()");
+   await web.ExecuteScriptAsync("state.toolMode='manual';keys.DeepSeek='test-only';roster=[{p:'DeepSeek',model:'demo'},{p:'DeepSeek',model:'chart-test'},{p:'DeepSeek',model:'demo'}];go(0);$('draft').value='bar chart';start()");
+   await WaitFor("!$('shareMcp') && pending.creation.mode==='smart'");
+   await web.ExecuteScriptAsync("run()");
    await WaitFor("!busy && !writing && current?.steps?.length===3 && current.steps[1].usage.total_tokens===8 && current.files.some(f=>f.name.endsWith('.png')) && current.steps[1].events.length===2");
-   Console.WriteLine("WebView MCP opt-in, dispatch, handoff and PNG tracking PASS");
-   await web.ExecuteScriptAsync("state.toolMode='manual';go(6);linkService(0)");
-   await WaitFor("!linking && connections.size===0");
-   await web.ExecuteScriptAsync("chooseTools(false)");
-   await WaitFor("!manualTools()&&!writing&&document.querySelector('.autoServices')");
+   Console.WriteLine("WebView MCP automatic, dispatch, handoff and PNG tracking PASS");
+   await web.ExecuteScriptAsync("go(6)");
+   await WaitFor("!document.querySelector('.toolset')&&!writing&&document.querySelector('.autoServices')");
    await web.ExecuteScriptAsync("go(0);editArt();chooseArt(2);$('artName').value='Night';keepArt()");
    await WaitFor("!writing&&state.artLibrary?.length===1");
    await web.ExecuteScriptAsync("$('artDefault').checked=true;applyArt()");
@@ -448,7 +545,7 @@ partial class ChordWeave {
    await web.ExecuteScriptAsync("run()");
    await WaitFor("!busy && !writing && current?.steps?.length===3 && current.routing?.chart===1 && current.design?.paper==='#111933' && connections.size===0 && current.files.some(f=>f.name.endsWith('.png'))");
    await web.ExecuteScriptAsync("verify(current).then(()=>window.ok62=true)");
-   await WaitFor("window.ok62");
+   await WaitFor("window.ok62 && current.deliverables.some(f=>f.name.endsWith('.png')) && handoff(current,2).includes('png')");
    var latest=Decode(Read());
    var item=(Map)Rows(latest,"runs")[0];
    var png=Array.Find(Rows(item,"files"),v=>Str((Map)v,"name").EndsWith(".png"));
@@ -459,11 +556,11 @@ partial class ChordWeave {
 
    await web.ExecuteScriptAsync("artDraft={...preset(0),auto:true};roster=['director-test','demo','demo','demo'].map(model=>({p:'DeepSeek',model}));go(0);$('draft').value='poster';start();run()");
    await WaitFor("!busy&&!writing&&current?.designSource==='lead'&&current.steps.length===4&&connections.size===0&&current.design.accent==='#872211'&&current.routing.office.join(',')==='1,2'&&current.routing.chart===2&&!current.routing.invalid&&instructions(current,2).includes('SimSun')&&!current.steps[0].findings[0].includes('CW_PLAN')");
-   await web.ExecuteScriptAsync("verify(current).then(()=>window.directorOK=true);go(6);chooseTools(true)");
+   await web.ExecuteScriptAsync("verify(current).then(()=>window.directorOK=true);go(6)");
    await Task.Delay(250);
    Console.WriteLine(await web.ExecuteScriptAsync("[directorOK,writing,linking,state.toolMode,state.rev,document.querySelector('.msg')?.textContent]"));
-   await WaitFor("window.directorOK && !writing && manualTools()");
-   await web.ExecuteScriptAsync("init().then(()=>window.modesOK=manualTools()&&state.defaultArt.layout==='split')");
+   await WaitFor("window.directorOK && !writing && !document.querySelector('.toolset')");
+   await web.ExecuteScriptAsync("init().then(()=>window.modesOK=!document.querySelector('.toolset')&&state.defaultArt.layout==='split')");
    await WaitFor("window.modesOK");
    Console.WriteLine("Lead style, multiple worker routing, reload and mode switch PASS");
    await web.ExecuteScriptAsync(@"window.confirm=()=>true;window.restorePool={ranks,verified,keys,registry};ranks={order:providers,first:true,used:{Codex:['gpt-code'],DeepSeek:['analyst'],Claude:['editor'],GLM:['no-key']}};verified={};keys={Claude:'test-only',DeepSeek:'test-only'};registry={'Codex|gpt-code':{custom:{strength:'coding'}},'DeepSeek|analyst':{custom:{strength:'planning'}},'Claude|editor':{custom:{strength:'review'}}};roster=['old','old2','old3'].map((model,i)=>({p:'DeepSeek',model,job:i===1?'coding':''}));go(0);$('draft').value='Build a web app';updateDraft();arrangeTeam()");
@@ -521,6 +618,8 @@ partial class ChordWeave {
     await Shot("tweak");
     await web.ExecuteScriptAsync("saveSlideCopy()");
     await WaitFor("inspection.f.name.startsWith('Edit-')&&inspection.data.text.includes('修改标题')&&inspection.data.objects.some(o=>o.color==='#7B254A'&&o.size===26&&Math.abs(o.x-7)<0.1)");
+    if(!DocumentText(Path.Combine(inspectFolder,doc)).Contains("Body")||!DocumentText(Path.Combine(inspectFolder,sheet)).Contains("B"))throw new Exception("Office text import");
+    if(DocumentText(Path.Combine(inspectFolder,deck)).Length<5)throw new Exception("PPT context");
     var origArgs=new Map{{"task",inspectID},{"name",deck},{"page",0},{"expected",inspectFolder},{"digest","wrong"}};
     if(Encode(PreviewPage(origArgs)).Contains("修改标题"))throw new Exception("Changed original");
     bool guard=false;try{AdjustSlide(origArgs);}catch(IOException){guard=true;}
@@ -535,6 +634,32 @@ partial class ChordWeave {
     Console.WriteLine("Free canvas, Office previews, vision mock and two-page revision PASS");
    }
 
+   await web.ExecuteScriptAsync("closePop();window.confirm=()=>true;newTask();materials()");
+   await WaitFor("$('materialsPanel')&&chosen.length===state.mem.length&&selected.length===skills.length");
+   await web.ExecuteScriptAsync("setSharing(false)");
+   await WaitFor("!chosen.length&&!selected.length");
+   await web.ExecuteScriptAsync(@"setSharing(true);const dt82=new DataTransfer();dt82.items.add(new File(['context-82'],'材料.txt',{type:'text/plain'}));window.dispatchEvent(new DragEvent('drop',{dataTransfer:dt82,bubbles:true,cancelable:true}))");
+   await WaitFor("!receiving&&attachments.length===1&&materialBundle().attachments[0].text==='context-82'&&selected.length===skills.length");
+   await Shot("sharing82");
+   await web.ExecuteScriptAsync("closePop();editArt();chooseArt(2);$('artName').value='自由排版';$('artFont').value='标题宋体，正文无衬线';$('artLayout').value='封面满版大图，正文左右交替';keepArt()");
+   await WaitFor("!writing&&state.artLibrary[0].name==='自由排版'&&state.artLibrary[0].typography.includes('宋体')");
+   await WaitFor("[0,1,2].every(i=>creationRole({creation:{...state.artLibrary[0],canvasVersion:3},members:[{},{},{}],design:{}},i).includes('封面满版大图'))");
+   await Shot("creative82");
+   await web.ExecuteScriptAsync("$('artName').value='自由排版2';updateStyle()");
+   await WaitFor("!writing&&state.artLibrary[0].name==='自由排版2'");
+   await web.ExecuteScriptAsync("$('artDefault').checked=true;applyArt()");
+   await WaitFor("!writing&&state.defaultArt?.name==='自由排版2'");
+   await web.ExecuteScriptAsync("editArt();manageStyles()");
+   await Shot("manage82");
+   await web.ExecuteScriptAsync("deleteStyle(0,true)");
+   await WaitFor("!writing&&!state.defaultArt&&!state.artLibrary.some(x=>x.name==='自由排版2')");
+   await web.ExecuteScriptAsync("(async()=>{for(let i=0;i<5;i++)await deleteStyle(i,false);closePop();await init();window.hidden82=true})()");
+   await WaitFor("window.hidden82&&state.hiddenPalettes.length===5&&!state.defaultArt");
+   await web.ExecuteScriptAsync("editArt();restoreStyles()");
+   await WaitFor("!writing&&state.hiddenPalettes.length===0");
+   await web.ExecuteScriptAsync("closePop();newTask()");
+   await WaitFor("attachments.length===0&&selected.length===skills.length");
+   Console.WriteLine("Drop, sharing, free typography and layout, style rename, delete, persistence and restore PASS");
    await web.ExecuteScriptAsync("window.confirm=()=>true;clearKeys().then(()=>window.forgot=true)");
    await WaitFor("window.forgot && !Object.keys(keys).length");
    if(File.Exists(KeyVault.Location(folder)))throw new Exception("Clear all failed");

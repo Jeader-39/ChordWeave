@@ -12,7 +12,7 @@ using System.Reflection;
 using System.Windows.Forms;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 [assembly:AssemblyTitle("和弦 ChordWeave")]
-[assembly:AssemblyVersion("0.7.2.0")]
+[assembly:AssemblyVersion("0.8.2.0")]
 partial class ChordWeave {
  static string db;
  static object gate=new object();
@@ -31,16 +31,5 @@ partial class ChordWeave {
    if(File.Exists(db))File.Replace(db+".tmp",db,null);else File.Move(db+".tmp",db);
    return new{rev=rev+1};
   }
- }
- static object Library(){
-  string root=Environment.GetEnvironmentVariable("CHORDWEAVE_SKILLS")??@"D:\AI\Skills-Repo";
-  string folder=Path.Combine(root,"skills");
-  var items=new List<object>();var deps=new Dictionary<string,string[]>();
-  try{deps=Json().Deserialize<Dictionary<string,string[]>>(Json().Serialize(Json().Deserialize<Map>(File.ReadAllText(Path.Combine(root,".provenance","dependencies.json")))["Skills"]))??deps;}catch{}
-  if(Directory.Exists(folder))foreach(var dir in Directory.GetDirectories(folder)){
-   var f=new FileInfo(Path.Combine(dir,"SKILL.md"));string name=Path.GetFileName(dir);
-   try{if(f.Exists&&f.Length<=150000)items.Add(new{name,body=File.ReadAllText(f.FullName),deps=deps.ContainsKey(name)?deps[name]:null});}catch(IOException){}catch(UnauthorizedAccessException){}
-  }
-  return new{root,items};
  }
 }

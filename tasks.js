@@ -91,7 +91,7 @@ async function retryReview(i,change=false){
 }
 function fileList(r,i){
  if(!r.filesEnabled||i<0)return ''
- return [r,...(r.earlierFiles||[])].map((group,k)=>'<div><div class="bar"><b>'+(!k?T('任务文件','Task files'):T('此前的文件','Earlier files'))+'</b>'+btn(T('打开文件夹','Open folder'),'openFiles('+i+','+k+')','mini line')+'</div><small class="outputPath">'+esc(group.outputDir||T('旧版任务目录','Legacy task folder'))+'</small>'+(group.files||[]).map((f,j)=>'<div class="bar"><small>'+esc(f.name)+' · '+Math.ceil(f.size/1024)+' KB</small>'+reviewButton(f,i,j,k)+'</div>').join('')+(group.overflow?T('<small>列表可能不完整，请打开文件夹查看。</small>','<small>Open the folder for the full list.</small>'):'')+'</div>').join('')
+ return (r.missing?.length?'<div class="bar"><b>'+esc(T('未检测到 ','Not detected ')+r.missing.join(' / '))+'</b>'+btn(T('生成补交草稿','Draft follow-up'),'draftMissing('+i+')','mini line')+'</div>':'')+[r,...(r.earlierFiles||[])].map((group,k)=>'<div><div class="bar"><b>'+(!k?T('任务文件','Task files'):T('此前的文件','Earlier files'))+'</b>'+btn(T('打开文件夹','Open folder'),'openFiles('+i+','+k+')','mini line')+'</div><small class="outputPath">'+esc(group.outputDir||T('旧版任务目录','Legacy task folder'))+'</small>'+(group.files||[]).map((f,j)=>'<div class="bar"><small>'+esc(f.name)+' · '+Math.ceil(f.size/1024)+' KB</small>'+reviewButton(f,i,j,k)+'</div>').join('')+(group.overflow?T('<small>列表可能不完整，请打开文件夹查看。</small>','<small>Open the folder for the full list.</small>'):'')+'</div>').join('')
 }
 function openFiles(i,k=0){return api('showFolder',{task:state.runs[i].id,previous:k?k-1:undefined})}
 async function showImage(i,j,k=0){

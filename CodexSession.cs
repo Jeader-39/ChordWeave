@@ -36,7 +36,7 @@ partial class ChordWeave {
    }
   }
   public object Run(string cwd,string model,string text){
-   Call(1,"initialize",new{clientInfo=new{name="chordweave",title="ChordWeave",version="0.7.2"},capabilities=new{experimentalApi=true}});
+   Call(1,"initialize",new{clientInfo=new{name="chordweave",title="ChordWeave",version="0.8.2"},capabilities=new{experimentalApi=true}});
    Send(new{method="initialized"});
    if(Str(Part(Call(2,"account/read",new{refreshToken=false}),"account"),"type")!="chatgpt")
     throw new Exception(Lang("需要使用 ChatGPT 登录 Codex。","Sign in to Codex with ChatGPT."));

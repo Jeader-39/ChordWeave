@@ -32,7 +32,7 @@ partial class ChordWeave {
     proc=Process.Start(psi);
     proc.StandardError.BaseStream.CopyToAsync(Stream.Null);
     writer=new StreamWriter(proc.StandardInput.BaseStream,new UTF8Encoding(false)){NewLine="\n",AutoFlush=true};
-    var init=Call("initialize",new{protocolVersion=Protocol,capabilities=new{},clientInfo=new{name="ChordWeave",version="0.7.2"}});
+    var init=Call("initialize",new{protocolVersion=Protocol,capabilities=new{},clientInfo=new{name="ChordWeave",version="0.8.2"}});
     version=Str(init,"protocolVersion");
     if(!new[]{Protocol,"2025-06-18","2025-03-26","2024-11-05"}.Contains(version))throw new IOException("MCP protocol "+version);
     Send(new{jsonrpc="2.0",method="notifications/initialized"});
@@ -183,13 +183,14 @@ partial class ChordWeave {
     var alias="cw"+list.Count+"_"+Regex.Replace(name,@"[^a-zA-Z0-9_-]","_");
     list.Add(new Binding{service=s,name=name,alias=alias.Substring(0,Math.Min(64,alias.Length)),tool=tool});
    }
+   if(list.Count>12&&list.Any(b=>b.service.key=="office"&&b.name=="file_create"))list.RemoveAll(b=>b.service.key=="office"&&b.name=="file_create");
    if(list.Count>12)throw new IOException("MCP limit 12");
   }
   return list;
  }
- bool Approve(string title,string body){
+ bool Approve(string title,string body,bool persist=false){
   using(var f=new Form{Text=title,Width=600,Height=430,StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,ShowInTaskbar=false})
-  using(var ok=new Button{Text=Lang("允许一次","Allow once"),DialogResult=DialogResult.OK,AutoSize=true})
+  using(var ok=new Button{Text=persist?Lang("启用完全授权","Enable full access"):Lang("允许一次","Allow once"),DialogResult=DialogResult.OK,AutoSize=true})
   using(var cancel=new Button{Text=Lang("拒绝","Deny"),DialogResult=DialogResult.Cancel,AutoSize=true}){
    var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=48,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(6)};
    bar.Controls.Add(cancel);bar.Controls.Add(ok);
@@ -212,10 +213,10 @@ partial class ChordWeave {
   report("tool",tag);
   lock(toolGate){
    if(haltTools||!s.pipe.Alive||RunFor(q).Dir!=s.dir)throw new IOException(Lang("工具已停止","Tools stopped"));
-   if(s.key!="chart"&&s.key!="office"){
+   if(NeedsApproval(Policy(),b.name=="file_create"?"file":s.key)){
     report("phase",Lang("等待确认 · ","Approval · ")+b.name);
     var message=Lang("工具返回内容将发送给模型，并可能出现在交接和记录中。请核对操作与参数。","Results go to the model and may be included in handoffs and history. Check the operation and arguments.")+"\n\n"+Str(q,"agent")+" / "+Str(q,"provider")+"\n"+s.exe+"\n"+tag+"\n"+s.dir+"\n"+s.target+"\n\n"+Encode(args)+"\n\n"+ControlSummary(s,args);
-    if(!(bool)Invoke(new Func<bool>(()=>Approve("ChordWeave · MCP",message)))||haltTools)throw new IOException(Lang("已拒绝工具调用","Tool call denied"));
+    if(!Consent("ChordWeave · MCP",message)){report("tool",tag+" ×");throw new IOException(Lang("已拒绝工具调用","Tool call denied"));}
    }
    if(haltTools)throw new IOException(Lang("已停止后续操作","Further actions stopped"));
    if(s.key!="office"&&s.key!="chart")report("phase",tag);

@@ -453,3 +453,45 @@ dialog:has(.reviewDesk) h2{word-break:break-all;font-size:16px}
 .tweak select{margin:8px 0}
 .tweak summary{color:var(--g);cursor:pointer}
 .tweak button{width:100%}
+
+#modal .skillConflict{gap:10px;padding:14px}#modal .skillConflict .choice{display:flex;align-items:flex-start;gap:10px;justify-content:flex-start;padding:6px 0}#modal .skillConflict input[type=radio]{width:16px;height:16px;min-width:16px;flex:0 0 16px;margin:3px 0;padding:0;accent-color:#105b51}#modal .skillConflict span{min-width:0;overflow-wrap:anywhere}#modal .skillConflict .outputPath{display:block;overflow-wrap:anywhere}
+
+#aboutProject .shortcutRow{display:grid;grid-template-columns: minmax(136px, 34%) 1fr;align-items:center;padding:10px 0;border-top:1px solid #dfebe7;gap:12px;font-size:14px;color:#27423e}
+#aboutProject .shortcutRow span{display:flex;align-items:center;gap:6px;color:#47655f}
+#aboutProject kbd{display:inline-block;padding:3px 8px;border:1px solid #b6cec7;border-bottom-width:2px;border-radius:6px;color:#12493e;background:#eff7f3;font:600 13px/19px "Segoe UI",sans-serif;min-width:30px;text-align:center}
+#skillReader{width:min(780px,94vw);max-height:88vh;overflow:hidden}
+#skillReader[open]{display:flex;flex-direction:column;gap:16px}
+#skillReader h2{margin:4px 0 0;font-size:19px;overflow-wrap:anywhere;max-height:60px;overflow:auto}
+#skillReader pre{min-height:0;overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:14px;max-height:60vh;background:#f6f9f8;color:#1d3935;padding:16px;border:1px solid #dce8e4;border-radius:10px;margin:0}
+#skillReader pre:focus{outline:none}
+#skillReader .bar{flex-shrink:0}
+#closeReader{min-width:96px;min-height:38px}
+#modal:has(#skillPlan){overflow:hidden;display:flex;flex-direction:column}
+#modal:not([open]):has(#skillPlan){display:none}
+#skillPlan{min-height:0;display:flex;flex-direction:column;gap:12px}
+#skillPlan .conflictList{overflow:auto;min-height:0;max-height:48vh;overscroll-behavior:contain}
+#skillPlan .bar{flex-shrink:0}
+#skillPlan .skillConflict{margin-bottom:8px;overflow-wrap:anywhere}
+#skillPlan .skillConflict button{justify-self:start;width:fit-content}
+.library .skillButtons{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+
+.freeType{display:grid;gap:8px;margin-top:10px}.freeType textarea{min-height:56px;padding:8px;resize:vertical}
+#artStudio .artShelf .row{flex-wrap:wrap}#artName{min-width:110px;flex:1}
+body.dropping:after{content:attr(data-drop);position:fixed;inset:14px;display:grid;place-items:center;background:#e7f7f2ed;border:2px dashed #12604e;color:#105b51;font-size:20px;font-weight:600;border-radius:16px;z-index:9999;pointer-events:none}
+#modal[open]:has(#materialsPanel){overflow:hidden;display:flex;flex-direction:column}
+#materialsPanel{display:flex;flex-direction:column;gap:10px;min-height:0}
+#materialsPanel .bar{flex-shrink:0}
+#materialsPanel .materialList{overflow:auto;min-height:65px;max-height:40vh}
+#materialsPanel .fileRows{overflow:auto;max-height:18vh;min-height:45px}
+#materialsPanel span{overflow-wrap:anywhere;min-width:0}
+#materialsPanel .choice{min-width:0}
+#materialsPanel .fileRows .row{flex-shrink:0}
+
+#modal[open]:has(#artStudio){display:flex;flex-direction:column;overflow:hidden}
+#artStudio{display:flex;flex-direction:column;min-height:0;gap:10px}
+#artStudio>.studioScroll,#artStudio>.stack{overflow:auto;min-height:0;overscroll-behavior:contain;padding-right:6px}
+#artStudio>.bar{flex-shrink:0;padding-top:8px;border-top:1px solid var(--l)}
+#artStudio>.studioScroll>.bar{margin-bottom:12px}
+#artStudio .freeType textarea{height:62px}
+#artStudio #brief{height:78px}
+#artStudio .freeType{gap:6px}

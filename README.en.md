@@ -8,6 +8,14 @@
 
 ChordWeave is a Windows desktop app for coordinating AI agents. Select a note to assign a model to the lead, a worker or the reviewer, or let ChordWeave suggest a team. Agents share the memories, skills and tools you choose.
 
+![Choose a lead, workers and a reviewer on the musical staff](docs/screenshots/english.png)
+
+| Follow progress and tool calls | Describe typography and layout |
+| --- | --- |
+| ![Team progress](docs/screenshots/progress.png) | ![Creative settings](docs/screenshots/creative82.png) |
+
+*Actual v0.8.2 interface with sample tasks and simulated usage. Click to enlarge. Detail views shown in Chinese.*
+
 ### 快速开始 · Quick start
 
 | 简体中文 | English |

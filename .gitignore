@@ -1,0 +1,17 @@
+﻿/sdk/
+/sdk.zip
+/index.html
+/check/
+/release/
+/test-*/
+/demo/
+/*.png
+/*.log
+__pycache__/
+.env*
+*.dpapi
+workspace.json
+model-info.json
+model-order.json
+capabilities.json
+output-folder.txt

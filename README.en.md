@@ -1,8 +1,28 @@
-﻿# ChordWeave 0.7.2 · Windows x64
+# 和弦 · ChordWeave
+
+**[下载 Windows x64 版 · Download for Windows x64](https://github.com/Jeader-39/ChordWeave/releases/download/v0.7.2/ChordWeave-v0.7.2-win-x64.zip)**　·　v0.7.2 Alpha　·　961 KiB
+
+[简体中文](README.md)　/　[English](README.en.md)　·　[发布说明 · Release notes](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.7.2)　·　[反馈 · Issues](https://github.com/Jeader-39/ChordWeave/issues)
+
+和弦让多个 AI 在同一台电脑上分工协作。点选音符，为主控、执行和复核分别选择模型，也可以让和弦按任务自动编排。团队可以共享你选中的记忆、技能和工具。
+
+ChordWeave is a Windows desktop app for coordinating AI agents. Select a note to assign a model to the lead, a worker or the reviewer, or let ChordWeave suggest a team. Agents share the memories, skills and tools you choose.
+
+### 快速开始 · Quick start
+
+| 简体中文 | English |
+| --- | --- |
+| 完整解压 ZIP，运行 `ChordWeave.exe`。升级前从系统托盘退出旧版。 | Extract the entire ZIP and run `ChordWeave.exe`. If upgrading, quit the previous version from the system tray first. |
+| 在「设置 → 常规」选择产出目录，在「模型设置」验证连接。 | Choose an output folder in Settings → General, then verify a connection in Models. |
+| 回到协作台，先用示例材料尝试分工。在线任务会将所选内容发送给对应服务商，可能产生费用。 | Start with sample material in the workspace. Online tasks send selected content to your providers and may incur charges. |
+
+Windows x64 · .NET Framework 4.8 · WebView2 Runtime
 
 > **Alpha preview** · ACP has been tested with short text replies. Multi-turn tool use and file generation over ACP still need verification. [Report issues](https://github.com/Jeader-39/ChordWeave/issues) without including credentials or private data.
 
-## Quick start
+[Model setup](MODELS.md)
+
+## Model capabilities and ACP
 
 Capabilities uses editable project estimates, local history and exact model IDs. These are not benchmark results. Pin seats in the note editor. Expand assignment details for base scores and reuse penalties. Enter economy ratings manually.
 

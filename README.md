@@ -1,15 +1,28 @@
-﻿# 和弦 ChordWeave v0.7.2 · Windows x64
+# 和弦 · ChordWeave
+
+**[下载 Windows x64 版 · Download for Windows x64](https://github.com/Jeader-39/ChordWeave/releases/download/v0.7.2/ChordWeave-v0.7.2-win-x64.zip)**　·　v0.7.2 Alpha　·　961 KiB
+
+[简体中文](README.md)　/　[English](README.en.md)　·　[发布说明 · Release notes](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.7.2)　·　[反馈 · Issues](https://github.com/Jeader-39/ChordWeave/issues)
+
+和弦让多个 AI 在同一台电脑上分工协作。点选音符，为主控、执行和复核分别选择模型，也可以让和弦按任务自动编排。团队可以共享你选中的记忆、技能和工具。
+
+ChordWeave is a Windows desktop app for coordinating AI agents. Select a note to assign a model to the lead, a worker or the reviewer, or let ChordWeave suggest a team. Agents share the memories, skills and tools you choose.
+
+### 快速开始 · Quick start
+
+| 简体中文 | English |
+| --- | --- |
+| 完整解压 ZIP，运行 `ChordWeave.exe`。升级前从系统托盘退出旧版。 | Extract the entire ZIP and run `ChordWeave.exe`. If upgrading, quit the previous version from the system tray first. |
+| 在「设置 → 常规」选择产出目录，在「模型设置」验证连接。 | Choose an output folder in Settings → General, then verify a connection in Models. |
+| 回到协作台，先用示例材料尝试分工。在线任务会将所选内容发送给对应服务商，可能产生费用。 | Start with sample material in the workspace. Online tasks send selected content to your providers and may incur charges. |
+
+Windows x64 · .NET Framework 4.8 · WebView2 Runtime
 
 > **Alpha · 开发预览版**
 >
 > 核心协作流程已实现，部分功能仍在验证。ACP 已通过两端短文本测试，多轮工具协作和文件产出仍待实测。建议先用示例材料体验。[反馈问题](https://github.com/Jeader-39/ChordWeave/issues) 时请移除密钥、个人路径和任务内容。
 
-[English](README.en.md) · [下载 Windows x64 版](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.7.2) · [模型设置](MODELS.md)
-
-和弦是一款多智能体协作桌面应用。你可以让一个模型拆解任务，多个模型并行执行，再由另一个模型复核交付物。团队共享你选中的记忆、技能和工具，每个音符代表一位可以单独配置的成员。
-
-**首次运行**请完整解压 Windows 压缩包，打开 ChordWeave.exe，在设置中选择产出目录，再到模型设置验证连接。需要 Windows x64、.NET Framework 4.8 和 WebView2 Runtime。程序不附带模型额度。在线任务会将所选内容发送给对应服务商，可能产生费用。
-
+[模型设置](MODELS.md)
 
 ## 开发路线
 

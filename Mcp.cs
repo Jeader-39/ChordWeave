@@ -32,7 +32,7 @@ partial class ChordWeave {
     proc=Process.Start(psi);
     proc.StandardError.BaseStream.CopyToAsync(Stream.Null);
     writer=new StreamWriter(proc.StandardInput.BaseStream,new UTF8Encoding(false)){NewLine="\n",AutoFlush=true};
-    var init=Call("initialize",new{protocolVersion=Protocol,capabilities=new{},clientInfo=new{name="ChordWeave",version="0.8.2"}});
+    var init=Call("initialize",new{protocolVersion=Protocol,capabilities=new{},clientInfo=new{name="ChordWeave",version="0.8.6"}});
     version=Str(init,"protocolVersion");
     if(!new[]{Protocol,"2025-06-18","2025-03-26","2024-11-05"}.Contains(version))throw new IOException("MCP protocol "+version);
     Send(new{jsonrpc="2.0",method="notifications/initialized"});
@@ -152,16 +152,16 @@ partial class ChordWeave {
  }
  readonly Dictionary<string,Service> services=new Dictionary<string,Service>();
  readonly object toolGate=new object();
- static volatile bool haltTools;
+
  object Connect(Map q){
   lock(toolGate){
-   var dir=CheckOutput(outputRun!=null&&Str(q,"autoTask")==outputRun.Id?outputRun.Dir:ReadOutput());var key=Str(q,"id");bool local=IsBuiltin(key);
+   OutputRun lane;var dir=CheckOutput(outputs.TryGetValue(Str(q,"autoTask"),out lane)?lane.Dir:ReadOutput());var key=Str(q,"id");bool local=IsBuiltin(key);
    string exe=local?Application.ExecutablePath:Str(q,"exe");
    if(!Regex.IsMatch(exe,@"^[A-Za-z]:\\.+\.exe$",RegexOptions.IgnoreCase)||!File.Exists(exe))throw new IOException(Lang("请选择本机的 .exe 文件","Choose a local .exe file"));
    var args=local?(key=="desktop"?new[]{"--local-service",key,Str(q,"handle"),Str(q,"pid")}:new[]{"--local-service",key}):Rows(q,"args").Cast<string>().ToArray();
-   Disconnect(key);
+   var slot=lane==null?key:lane.Id+":"+key;Disconnect(slot);
    var s=new Service{target=Str(q,"target"),name=key=="chart"?"ChordWeave":Str(q,"name"),dir=dir,exe=exe,key=key,pipe=new McpPipe(exe,args,dir)};
-   services[key]=s;
+   services[slot]=s;
    return new{dir,target=s.target,version=s.pipe.version,tools=s.pipe.tools.Select(t=>new{name=Str(t,"name"),description=Str(t,"description"),schema=t["inputSchema"]}).ToArray()};
   }
  }
@@ -171,13 +171,17 @@ partial class ChordWeave {
   }
  }
  class Binding{public Service service;public string name,alias;public Map tool;}
+ static bool Matches86(OutputRun run,Service s){
+  return s.dir==run.Dir||(!IsBuiltin(s.key)&&s.dir==ReadOutput()&&outputs.Count==1);
+ }
  List<Binding> Bindings(Map q){
   var list=new List<Binding>();
-  if(Str(q,"probe")=="True"||Str(q,"lead")=="True"||Str(q,"review")=="True")return list;
+  if(Str(q,"probe")=="True")return list;
+  if(Str(q,"lead")=="True"||Str(q,"review")=="True")return WithPages(q,list);
   lock(toolGate){
    foreach(var item in Rows(q,"mcp").OfType<Map>()){
     var run=RunFor(q);Service s;
-    if(!services.TryGetValue(Str(item,"id"),out s)||s.dir!=run.Dir||!s.pipe.Alive)throw new IOException(Lang("请在工具中心重新连接服务","Reconnect in Tools"));
+    if((!services.TryGetValue(run.Id+":"+Str(item,"id"),out s)&&!services.TryGetValue(Str(item,"id"),out s))||!Matches86(run,s)||!s.pipe.Alive)throw new IOException(Lang("请在工具中心重新连接服务","Reconnect in Tools"));
     string name=Str(item,"name");
     var tool=s.pipe.tools.Single(t=>Str(t,"name")==name);
     var alias="cw"+list.Count+"_"+Regex.Replace(name,@"[^a-zA-Z0-9_-]","_");
@@ -186,7 +190,7 @@ partial class ChordWeave {
    if(list.Count>12&&list.Any(b=>b.service.key=="office"&&b.name=="file_create"))list.RemoveAll(b=>b.service.key=="office"&&b.name=="file_create");
    if(list.Count>12)throw new IOException("MCP limit 12");
   }
-  return list;
+  return WithPages(q,list);
  }
  bool Approve(string title,string body,bool persist=false){
   using(var f=new Form{Text=title,Width=600,Height=430,StartPosition=FormStartPosition.CenterParent,MinimizeBox=false,ShowInTaskbar=false})
@@ -209,10 +213,17 @@ partial class ChordWeave {
  string InvokeTool(Map q,List<Binding> bindings,string alias,Map args,Action<string,string> report){
   var b=bindings.SingleOrDefault(x=>x.alias==alias);
   if(b==null||args==null||Encode(args).Length>32000)throw new IOException("Invalid MCP tool or arguments");
+  if(b.alias=="read_shared"){
+   if(Policy()=="ask"){
+    report("phase",Lang("等待确认 · 读取共享材料","Approval · read shared text"));
+    if(!Consent("ChordWeave · read_shared",Str(q,"agent")+" / "+Str(q,"provider")+" / "+Str(q,"model")+"\n"+RunFor(q).Dir+"\n"+Lang("允许将选中材料的指定片段发给本成员？","Send the requested segment to this member?")+"\n"+Encode(args)))throw new IOException(Lang("已拒绝读取","Read denied"));
+   }
+   return ReadPage(q,args,report);
+  }
   var s=b.service;string tag="MCP · "+s.name+" / "+b.name;
   report("tool",tag);
   lock(toolGate){
-   if(haltTools||!s.pipe.Alive||RunFor(q).Dir!=s.dir)throw new IOException(Lang("工具已停止","Tools stopped"));
+   if(haltTools||!s.pipe.Alive||!Matches86(RunFor(q),s))throw new IOException(Lang("工具已停止","Tools stopped"));
    if(NeedsApproval(Policy(),b.name=="file_create"?"file":s.key)){
     report("phase",Lang("等待确认 · ","Approval · ")+b.name);
     var message=Lang("工具返回内容将发送给模型，并可能出现在交接和记录中。请核对操作与参数。","Results go to the model and may be included in handoffs and history. Check the operation and arguments.")+"\n\n"+Str(q,"agent")+" / "+Str(q,"provider")+"\n"+s.exe+"\n"+tag+"\n"+s.dir+"\n"+s.target+"\n\n"+Encode(args)+"\n\n"+ControlSummary(s,args);

@@ -144,8 +144,9 @@ function clientPanel(p){
  '</small><small>'+T('使用本机客户端登录，失败时停止，不切换 API。','Uses local sign-in. Stops on failure without switching to API.')+'</small>'+btn(T('让 AI 帮忙安装','Get AI setup help'),'installHelp()','link mini')+'</div>'
 }
 
-function modelReceipt(id,actual,e,u){
+function modelReceipt(id,actual,e,u,effort){
  const rows=[T('请求模型 ','Requested ')+id]
+ if(effort&&e?.source!=='acp')rows.push(T('请求强度 · ','Requested effort · ')+effort+T('（未独立确认）',' (unconfirmed)'))
  if(e?.source==='acp'){rows.push('ACP · '+e.accepted+' · '+e.mode,T('会话配置已确认，最终后端型号未披露','Session confirmed. Final backend model undisclosed'))}else if(e?.provider==='Antigravity'){
   rows.push(T('Antigravity 会话模型 ','Antigravity session ')+(e.accepted||T('未披露','Undisclosed')))
   rows.push(actual?T('最终返回 ','Final response ')+actual:T('最终响应未披露模型 ID','Final model ID undisclosed'))

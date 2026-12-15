@@ -1,20 +1,41 @@
 # 和弦 · ChordWeave
 
-**[下载 Windows x64 版 · Download for Windows x64](https://github.com/Jeader-39/ChordWeave/releases/download/v0.8.2/ChordWeave-v0.8.2-win-x64.zip)**　·　v0.8.2 Alpha
+**[下载 Windows x64 版 · Download for Windows x64](https://github.com/Jeader-39/ChordWeave/releases/download/v0.8.6/ChordWeave-v0.8.6-win-x64.zip)**　·　v0.8.6 Alpha
 
-[简体中文](README.md)　/　[English](README.en.md)　·　[发布说明 · Release notes](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.8.2)　·　[开发计划 · Roadmap](ROADMAP.md)　·　[反馈 · Issues](https://github.com/Jeader-39/ChordWeave/issues)
+[简体中文](README.md)　/　[English](README.en.md)　·　[发布说明 · Release notes](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.8.6)　·　[开发计划 · Roadmap](ROADMAP.md)　·　[反馈 · Issues](https://github.com/Jeader-39/ChordWeave/issues)
 
 和弦让多个 AI 在同一台电脑上分工协作。点选音符，为主控、执行和复核分别选择模型，也可以让和弦按任务自动编排。团队可以共享你选中的记忆、技能和工具。
 
 ChordWeave is a Windows desktop app for coordinating AI agents. Select a note to assign a model to the lead, a worker or the reviewer, or let ChordWeave suggest a team. Agents share the memories, skills and tools you choose.
 
-![Choose a lead, workers and a reviewer on the musical staff](docs/screenshots/english.png)
+Start with a slide deck, then ask the team to keep the first slide and turn the second into a timeline. Review files from each turn in the same conversation and reattach the original when needed.
 
-| Follow progress and tool calls | Describe typography and layout |
+![Follow-up conversation and file actions](docs/screenshots/chat86.png)
+
+| Inspect or retry a worker | Browse a presentation locally |
 | --- | --- |
-| ![Team progress](docs/screenshots/progress.png) | ![Creative settings](docs/screenshots/creative82.png) |
+| ![Worker progress](docs/screenshots/parallel83.png) | ![Slide viewer](docs/screenshots/slides86.png) |
 
-*Actual v0.8.2 interface with sample tasks and simulated usage. Click to enlarge. Detail views shown in Chinese.*
+*Actual v0.8.6 test windows with demo tasks, simulated replies and usage.*
+
+## Changes since v0.8.2
+
+
+
+- **0.8.6** adjusts API output budgets, continues truncated text and saves available fragments. Open dated per-turn folders and preview PPTX, DOCX, XLSX and Markdown locally.
+- **0.8.5** puts attachments above the composer and consolidates history under Recent tasks.
+- **0.8.4** adds follow-up turns, task management, draggable roles, effort controls, folders and archives.
+- **0.8.3** adds parallel melodies, live progress, inactivity warnings and individual worker recovery.
+
+Finish running tasks, quit from the tray, back up your workspace, extract the complete ZIP into a new folder and run `ChordWeave.exe`. This unsigned Windows x64 preview requires .NET Framework 4.8 and WebView2 Runtime.
+
+**Limits and costs.** New tasks select all memories and skills by default. Check what you send to providers. Automatic continuation can add up to two billed requests per API member. Disable it before sending if needed. Native clients control their own limits. Check joins and reattach originals when needed. Follow-ups share excerpts from up to six turns. Office previews simplify layout and show only the first Excel sheet. Tests used local fixtures and simulated models. Live provider coverage is incomplete.
+
+Next priorities are recovery, capability-aware assignment, document viewing and scheduling. Please report problems via [Issues](https://github.com/Jeader-39/ChordWeave/issues/new) or [email](mailto:chordweave.feedback@outlook.com) with the version, connection type, reproduction steps and redacted screenshots. Never include keys or private documents.
+
+
+
+See the [roadmap](ROADMAP.md) for proposed milestones. Memories and task records are stored locally in plain text.
 
 ### 快速开始 · Quick start
 
@@ -26,17 +47,38 @@ ChordWeave is a Windows desktop app for coordinating AI agents. Select a note to
 
 Windows x64 · .NET Framework 4.8 · WebView2 Runtime
 
-> 新任务默认选中全部记忆和技能。在线运行前请检查共享材料，取消勾选私密内容。
->
-> New tasks select all memories and skills by default. Deselect private material before confirming an online run.
-
-
 Choose Overwrite all or Keep all for conflicts and adjust individual sources before confirming. Bulk overwrite uses the selected source or the first listed one. Close instructions from the bottom right or press Esc.
 
-## 0.8.2 guide
 
-- New tasks select all memories and skills. Check private information and context size before confirming. Select all, clear all or change individual groups in Shared context.
-- Drop UTF-8 text, source code, DOCX, XLSX or PPTX files to attach text. No OCR or original Office files are sent. Drop SKILL.md or a skills folder to review imports. Confirmed materials are retained in local task history.
+## Reference
+
+### Outputs and continuations
+
+- Open the output folder during a run or from any completed turn. Each turn has a local date and time folder such as `2026-12-15/113024-a82e913c`. Retries reuse its directory when available. Older records keep their saved locations. External MCP services retain their connected working directories.
+- View DOCX, PPTX, XLSX and Markdown locally, up to 30 MB per file. Office previews simplify layout and may omit images or charts. The spreadsheet preview shows up to 1000 rows of the first sheet and 26 cells per row. Markdown formatting can break across pages.
+- Text APIs use the output limit from the provider catalog or a manual model entry. Unknown limits default to 8192 tokens for leads and workers and 12000 for reviewers. Requests are capped at 32768 tokens and adjusted using estimated context usage.
+- Disable automatic continuation at confirmation if needed. Truncated API text can trigger up to two extra billed requests per member with existing context and no new tool calls. Check joins for repetition. Failed turns retain available text in failure details. The app also attempts to save partial API text to Partial-*.md. No text can be recovered if none arrived. CLI and ACP limits remain client-controlled.
+
+### Continuing a conversation
+
+Use Show more to expand the recent list or All to search history. Attachments appear above the composer heading. Open a recent or pinned team task and enter a revision. Confirming starts a new team run and can incur charges. Each turn retains its own details. Expand the preview to inspect excerpts from up to six preceding turns, including requests, worker and reviewer output and some filenames. Reattach any necessary originals. Check selected memories and skills before sending. Clients can access the output directory. Back up important files. Offline and incompatible legacy records open in detail view.
+
+- Right-click or use the ellipsis to rename, pin, archive or delete a whole conversation. Outputs and local attachment copies remain on disk.
+- Select a note to adjust reasoning effort where available. Support varies by model and account. Refresh Antigravity variants first.
+- Use Folder next to Open file or drop it onto the window. ZIP previews support up to 512 items. Other archives depend on system tar, with up to 100 attempts. Preview budget is about 12 MB per archive. Hidden, sensitive, large or encrypted entries may be skipped. PDF text requires system PyManager Python and PyMuPDF. No OCR. Unsupported files can appear as metadata. Clients may read or upload optional local copies.
+
+## Parallel melodies
+
+- Create a new melody with Ctrl + N. Expand Workspace to switch between active melodies and recent tasks. Drafts last until exit. Drag any note or press Alt + Left/Right. Moving to or from an end swaps roles. Workers reorder by insertion.
+- Each turn writes to its own dated subfolder. Root-bound external services are excluded during parallel dispatch. Folder tracking does not sandbox native clients. Avoid controlling the same desktop window from multiple tasks.
+- Select a worker to inspect events, stop, restart or replace it. A 60-second silence warning does not mean that the client stopped. Thinking is shown only when reported. Retry missing workers in history to continue to review. Charges and previously executed actions may persist.
+- Open or drop UTF-8 text and code files without a fixed byte limit. Large files stream from disk. Office import extracts at most 8 million characters per file with 128 MB of relevant XML per file. Offline diagnostics still use short text.
+- Above the inline threshold, selected text is saved locally in plain text under shared-v1. Each member receives previews and an index and can search or read segments via read_shared, up to 12,000 UTF-16 units per call. Access depends on tool support, call budgets and context. Selection does not guarantee exhaustive reading. Task deletion removes the copies. JSON exports include only previews and indexes for large inputs.
+
+## 0.8.6 guide
+
+- New tasks select all memories and skills. Check private information and context size before confirming. Select all, clear all or change individual groups in Memory & skills.
+- Drop UTF-8 text, source code, DOCX, XLSX or PPTX files to attach text. No OCR or original Office files are sent. Drop a single SKILL.md to review imports. Confirmed materials are retained in local task history.
 - Manage styles lets you remove or restore presets and edit, rename or delete saved styles. Describe typography and layout in your own words. Agents receive the original directions. Actual rendering depends on fonts, models and tools.
 
 - Workers can use native tools or create HTML, Markdown, CSV, JSON, SVG, plain text and source files through file_create. Existing files are preserved by this tool. No generated code is run by the tool. Reviewers see observed formats and sizes. Missing formats can be drafted as a follow-up. Checks are heuristic.
@@ -61,7 +103,7 @@ Describe the goal and the lead assigns services. Built-ins connect as needed. Se
 Both Low clients wrote a file. Codex also recalled a marker across turns. Test approvals rejected the live chart requests. Offline replay covered both outcomes and generated a real PNG through local MCP. Live mixed teams remain unverified.
 
 Capabilities uses editable project estimates, local history and exact model IDs. These are not benchmark results. Pin seats in the note editor. Expand assignment details for base scores and reuse penalties. Enter economy ratings manually.
-## New in 0.8.2
+## Features
 
 Choose a strategy above the staff, then Auto-assign. Capabilities stores 1–5 ratings by provider and exact requested model ID in capabilities.json beside the workspace. Automatic ratings are local estimates. Quality uses model-name hints, speed uses the median of three or more completed steps or name hints, and unknown ratings are neutral. Set Economy manually, with higher values indicating lower cost. Median time includes tool and queue delays. Successful steps do not measure output quality. No remote benchmark or price feed is used. Roles, context, reliability, usage and reviewer diversity also affect ranking. Custom weights range from 0 to 10.
 
@@ -79,7 +121,7 @@ Open Style in the workspace. Auto design asks the lead for a common palette, fon
 
 
 ## Shared output folder
-Choose a dedicated local folder once in Settings → General. All future team runs and review retries write directly there. Folder availability is checked before sending. Changing the setting does not move older files. JSON export starts in this folder. Codex and Antigravity use it as their working directory and may read or modify existing files. CLI events and tool reports are on. API and WorkBuddy Code are text routes and ChordWeave saves the final review as Markdown. Concurrent workers share the folder. Use distinct filenames and trusted tasks only. Offline checks and connection tests do not require a folder.
+Choose a dedicated local folder once in Settings → General. Team runs use dated subfolders. Folder availability is checked before sending. Changing the setting does not move older files. JSON export starts in this folder. Codex and Antigravity use the task subfolder as their working directory and may read or modify existing files. CLI events and tool reports are on. API and WorkBuddy Code are text routes and ChordWeave saves the final review as Markdown. Concurrent workers share the folder. Use distinct filenames and trusted tasks only. Offline checks and connection tests do not require a folder.
 
 
 Exit any older copy, extract the entire portable ZIP, and open ChordWeave.exe. Keep the DLLs alongside it. Requires .NET Framework 4.8 and the Microsoft Edge WebView2 Runtime.

@@ -31,7 +31,7 @@ partial class ChordWeave {
  }
  string PickOutput(){
   using(var dlg=new FolderBrowserDialog()){
-   dlg.Description=Lang("选择产出位置。文件会直接保存到这里，建议选用专用文件夹。","Select a dedicated folder. Outputs are written directly here.");
+   dlg.Description=Lang("选择产出位置。文件将按日期和任务分目录保存，建议选用专用文件夹。","Select a dedicated folder. Outputs are grouped by date and task.");
    dlg.ShowNewFolderButton=true;
    var old=ReadOutput();if(Directory.Exists(old))dlg.SelectedPath=old;
    if(dlg.ShowDialog(this)!=DialogResult.OK)return null;
@@ -76,6 +76,7 @@ partial class ChordWeave {
    foreach(var path in paths.OrderByDescending(x=>Path.GetFileName(x).StartsWith("Review-"))){
     if(files.Count>=150){overflow=true;break;}
     try{
+     if(path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)&&System.Text.RegularExpressions.Regex.IsMatch(path.Substring(prefix.Length),@"^ChordWeave-[a-fA-F0-9-]{36}\\"))continue;
      if(!path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)||!File.Exists(path))continue;
      string name=path.Substring(prefix.Length),part=Dir;bool skip=false;
      foreach(var s in name.Split('\\','/')){
@@ -91,26 +92,42 @@ partial class ChordWeave {
   }
   public void Dispose(){watcher.Dispose();}
  }
- static OutputRun outputRun;
+ static readonly System.Collections.Concurrent.ConcurrentDictionary<string,OutputRun> outputs=new System.Collections.Concurrent.ConcurrentDictionary<string,OutputRun>();
+ static OutputRun outputRun{get{return outputs.Values.FirstOrDefault();}}
+
+
  static string BeginOutput(Map q){
   string id=Str(q,"task");Guid key;if(!Guid.TryParseExact(id,"D",out key))throw new IOException("Invalid task");
   lock(gate){
-   if(outputRun!=null)throw new IOException(Lang("已有任务运行中","A task is running"));
+   if(outputs.ContainsKey(id))throw new IOException(Lang("已有任务运行中","A task is running"));
    var path=CheckOutput(ReadOutput());
    if(path!=Str(q,"expected"))throw new IOException(Lang("产出位置已改变，请重新确认。","Output folder changed. Confirm again."));
-   outputRun=new OutputRun(id,path);
+   var now=DateTime.Now;
+   string day=Path.Combine(path,now.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
+   var prior=Str(q,"resume");
+   if(prior!=""&&prior==HistoryDir(new Map{{"task",id}})&&Directory.Exists(prior)&&
+      String.Equals((Path.GetDirectoryName(Path.GetDirectoryName(prior))??string.Empty).TrimEnd('\\'),path.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)&&Path.GetFileName(prior).EndsWith(id.Substring(0,8))){
+    CheckDir(Path.GetDirectoryName(prior));CheckDir(prior);path=prior;
+   }else{
+    CheckDir(day);Directory.CreateDirectory(day);CheckDir(day);
+    path=Path.Combine(day,now.ToString("HHmmss")+"-"+id.Substring(0,8));
+    if(Directory.Exists(path))path=Path.Combine(day,now.ToString("HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6)+"-"+id.Substring(0,8));
+    if(Directory.Exists(path))throw new IOException("Output folder already exists");
+    Directory.CreateDirectory(path);CheckDir(path);
+   }
+   outputs[id]=new OutputRun(id,path);
    return path;
   }
  }
  static OutputRun RunFor(Map q){
-  var run=outputRun;
+  OutputRun run;outputs.TryGetValue(Str(q,"task"),out run);
   if(run==null||run.Id!=Str(q,"task")||!Directory.Exists(run.Dir))throw new IOException(Lang("请先选择可用的产出位置。","Select a valid output folder first."));
   CheckDir(run.Dir);return run;
  }
  static object EndOutput(Map q){
   lock(gate){
-   if(outputRun==null||outputRun.Id!=Str(q,"task"))throw new IOException("Unknown task");
-   var run=outputRun;outputRun=null;
+   OutputRun run;if(!outputs.TryRemove(Str(q,"task"),out run))throw new IOException("Unknown task");
+
    using(run){return run.Finish();}
   }
  }

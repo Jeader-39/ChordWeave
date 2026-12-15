@@ -8,10 +8,12 @@
  $('hits').textContent=count+' / '+rows.length
 }
 function render(){
- $('nav').innerHTML=logo+btn(T('新建任务','New task'),'newTask()','new','plus')+
- navNames.slice(0,4).map((n,i)=>btn(i===0&&busy&&online?n+' · '+current.steps.length+'/'+current.team.length:n,'go('+i+')',i===page?'on':'',['audio-lines','book-open','layers','file-text'][i])).join('')+
+ const restoreOffsets=saveListOffsets()
+ $('nav').innerHTML=logo+btn(T('新建旋律','New melody'),'newTask()','new','plus')+
+ navNames.slice(0,3).map((n,i)=>i===0?'<button id="deskToggle" class="'+(!page?'on':'')+'" aria-expanded="'+expanded+'" aria-controls="songsBox" onclick="deskMenu()">'+ico('audio-lines')+n+'<span aria-hidden="true"></span></button>'+'<div id="songsBox">'+sideList()+'</div>':btn(i===0&&busy&&online?n+' · '+current.steps.length+'/'+current.team.length:n,'go('+i+')',i===page?'on':'',['audio-lines','book-open','layers','file-text'][i])).join('')+
  btn(T('工具中心','Tools'),'go(6)',page===6?'on':'','plug')+'<div class="push"></div>'+btn(T('模型设置','Models'),'go(4)',page===4?'on':'','settings-2')+
  btn(T('设置','Settings'),'go(5)',page===5?'on':'','gear')+'<div class="foot">'+btn(T('关于和弦','About'),'about()','mini')+btn(T('问题反馈','Feedback'),'openFeedback()','mini')+'</div>'
+ restoreOffsets()
  $('main').innerHTML=[home,memory,library,historyView,settings,preferences,toolCenter][page]()
  if(page===4)feedback();if(page===5&&section===2)filterRows('');if(!page&&online&&!busy)centerVoice(focusSlot)
  if([1,2,3].includes(page)){
@@ -19,13 +21,10 @@ function render(){
   $('main').firstElementChild.insertAdjacentHTML('afterend',T('<div class="finder"><input type="search" aria-label="搜索','<div class="finder"><input type="search" aria-label="Search ')+label+T('" placeholder="搜索','" placeholder="Search ')+label+'…" oninput="filterRows(this.value)"><small id="hits"></small></div>')
   filterRows('')
  }
+ if(!page&&online)scrollChat84()
  if((!page||!online)&&!busy&&!current)$('draft').focus({preventScroll:true})
 }
-function newTask(){
- if(busy)return notify(T('当前任务还在进行','A task is running.'))
- if(draft.trim()&&draft!==current?.task&&!confirm(T('清空当前草稿并新建任务？','Discard this draft and start a new task?')))return
- artDraft=null;draft='';resetMaterials();phase=-1;current=null;go(0)
-}
+function newTask(){return addMelody()}
 function offlineScore(){
  const labels=[T('提取结构','Structure'),T('定位证据','Evidence'),T('核对缺项','Gaps')]
  // All three voices follow the same staff.
@@ -43,18 +42,19 @@ function offlineScore(){
  '<div class="roles">'+(english?['Lead','Worker','Reviewer']:roleNames).map((s,i)=>'<div class="'+(phase===i?'active':'')+'"><b>'+s+(phase>i?' ✓':'')+'</b> <span>'+esc(labels[i])+'</span></div>').join('')+'</div>'
 }
 function home(){
+ const parent=parent84()
  let modebar=''
- let tools=online?btn(T('共享材料 · ','Shared context · ')+(chosen.length+selected.length+attachments.filter(a=>a.on).length),'materials()','link','layers'):btn(T('填入示例','Use sample'),'example()','link','file-text')
- return (online?T('<header class="top"><h2>协作台</h2><small>模型协作</small></header>','<header class="top"><h2>Workspace</h2><small>Team mode</small></header>'):'')+'<div class="desk"><div id="score">'+score()+'</div>'+
- '<section class="pad"><div class="bar"><h1>'+(online?(busy?T('当前任务','Current task'):T('把任务交给团队','What should the team work on?')):T('检查一份项目说明','Check a project document'))+'</h1><small id="count">'+draft.length+' / 18000</small></div>'+
- T('<textarea id="draft" aria-label="任务内容" maxlength="18000" spellcheck="false" rows="5" ','<textarea id="draft" aria-label="Task" maxlength="18000" spellcheck="false" rows="5" ')+(busy?'readonly':'')+' placeholder="'+(online?T('描述目标、提供材料，写下你期望的结果…','Describe your goal, include source material and specify the expected result…'):T('粘贴 README 或操作说明，检查标题、执行步骤和验收依据…','Paste a README or instructions to check headings, steps and expected results…'))+'" oninput="updateDraft()">'+esc(draft)+'</textarea>'+
- '<div class="bar"><div class="row actions">'+(busy?T('<span class="quiet">正在处理…</span>','<span class="quiet">Working…</span>'):tools+btn(T('打开文件','Open file'),'pickFile()','link','plus')+(online?styleButton():''))+'</div>'+
+ let tools=online?btn(T('文件夹','Folder'),'pickContext(true)','link')+btn(T('记忆与技能 · ','Memory & skills · ')+(chosen.length+selected.length),'materials()','link','layers'):btn(T('填入示例','Use sample'),'example()','link','file-text')
+ return (online?T('<header class="top"><h2>协作台</h2><small>模型协作</small></header>','<header class="top"><h2>Workspace</h2><small>Team mode</small></header>'):'')+'<div class="desk"><div id="score">'+score()+'</div>'+chat84(parent)+
+ '<section class="pad"><div id="fileSlot">'+fileShelf()+'</div><div class="bar"><h1>'+(online?(busy?T('当前任务','Current task'):parent?(english?'Continue · Turn '+((parent.round||1)+1):'继续修改 · 第 '+((parent.round||1)+1)+' 轮'):T('把任务交给团队','What should the team work on?')):T('检查一份项目说明','Check a project document'))+'</h1><small id="count">'+draft.length+' / 18000</small></div>'+
+ T('<textarea id="draft" aria-label="任务内容" maxlength="18000" spellcheck="false" rows="5" ','<textarea id="draft" aria-label="Task" maxlength="18000" spellcheck="false" rows="5" ')+(busy?'readonly':'')+' placeholder="'+(online?parent?T('想改哪里？需要原件时请重新添加文件。','What would you like to change? Reattach source files as needed.'):T('描述目标、提供材料，写下你期望的结果…','Describe your goal, include source material and specify the expected result…'):T('粘贴 README 或操作说明，检查标题、执行步骤和验收依据…','Paste a README or instructions to check headings, steps and expected results…'))+'" oninput="updateDraft()">'+esc(draft)+'</textarea>'+
+ '<div class="bar"><div class="row actions">'+(busy?T('<span class="quiet">正在处理…</span>','<span class="quiet">Working…</span>'):btn(T('打开文件','Open file'),'pickFile()','link','plus')+tools+(online?styleButton():''))+'</div>'+
  (busy?btn(T('停止后续步骤','Stop remaining steps'),'cancelRun()','line'):btn((online?T('预览分工','Preview team'):T('开始检查','Run check'))+'<kbd>Ctrl ↵</kbd>','start()','primary','play'))+'</div></section>'+
- '<div class="bar hint"><span>'+(online?T('可拖入文件。新任务默认全选材料，确认后发送。','Drop files here. All materials selected by default. Confirm before sending.'):T('仅用本地规则，不会发送内容或调用模型。','Runs locally. No uploads or model calls.'))+'</span>'+(online?'<div class="row">'+btn(T('智能分配','Auto tools'),'go(6)','mini link')+btn(T('配置模型','Model settings'),'go(4)','mini link')+'</div>':btn(T('已读取 ','Loaded ')+(skills.length-1)+T(' 个本地技能',' local skills'),'go(2)','mini link','layers'))+'</div>'+
- '<div id="result">'+(busy&&online?'':current?result(current):!online?'':T('<div class="bar"><h2>最近任务</h2>','<div class="bar"><h2>Recent tasks</h2>')+btn(T('查看全部','View all'),'go(3)','link mini')+'</div>'+recent(liveOnly().slice(0,3)))+'</div></div>'
+ '<div class="bar hint"><span>'+(online?T('可拖入文件或文件夹。发送前请核对选中的附件、记忆与技能。','Drop files or folders. Check attachments, memory and skills before sending.'):T('仅用本地规则，不会发送内容或调用模型。','Runs locally. No uploads or model calls.'))+'</span>'+(online?'<div class="row">'+btn(T('智能分配','Auto tools'),'go(6)','mini link')+btn(T('配置模型','Model settings'),'go(4)','mini link')+'</div>':btn(T('已读取 ','Loaded ')+(skills.length-1)+T(' 个本地技能',' local skills'),'go(2)','mini link','layers'))+'</div>'+
+ '<div id="result">'+(busy&&online||parent&&!parent.error&&parent.steps.length===parent.team.length?'':current?result(current):'')+'</div></div>'
 }
 function updateDraft(){
- draft=$('draft').value
+ draft=$('draft').value;syncNav()
  $('count').textContent=draft.length+' / 18000'
 }
 function replaceText(s){
@@ -64,6 +64,7 @@ function replaceText(s){
  $('draft').value=s;updateDraft();$('draft').focus()
 }
 function pickFile(){
+ if(online)return pickContext()
  let file=document.createElement('input');file.type='file';file.accept='.txt,.md,.markdown'
  file.onchange=async()=>{
   let f=file.files[0];if(!f)return

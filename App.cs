@@ -12,7 +12,7 @@ using System.Reflection;
 using System.Windows.Forms;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 [assembly:AssemblyTitle("和弦 ChordWeave")]
-[assembly:AssemblyVersion("0.8.2.0")]
+[assembly:AssemblyVersion("0.8.6.0")]
 partial class ChordWeave {
  static string db;
  static object gate=new object();

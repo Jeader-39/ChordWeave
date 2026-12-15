@@ -84,7 +84,7 @@ partial class ChordWeave {
   try{
    var start=ClientStart(exe,args,dir);
    start.EnvironmentVariables["PWD"]=dir;
-   using(var proc=Process.Start(start)){
+   using(var proc=Process.Start(start))using(Track(proc)){
     var errors=Task.Run(()=>{
      string line;var notes=new StringBuilder();
      while((line=proc.StandardError.ReadLine())!=null){
@@ -135,14 +135,14 @@ partial class ChordWeave {
   Action<Map> emit=e=>{
    string kind=Str(e,"event");
    if(kind=="init"){
-    var init=Part(e,"init");session=Attr(init,"model","model_id");conversation=Str(e,"conversation_id");
+    report("phase",Lang("会话已初始化","Session initialized"));var init=Part(e,"init");session=Attr(init,"model","model_id");conversation=Str(e,"conversation_id");
    }
    if(kind=="step_update"){
     var s=Part(e,"step_update");var tool=Str(s,"tool_name");
     if(Regex.IsMatch(tool,@"^[a-zA-Z0-9._-]{1,80}$"))lastTool=tool;
     if(tool!=""&&seen.Add(Str(s,"step_index")+"/"+tool))report("tool",tool);
     if(Str(s,"step_type")=="agent_response"&&Str(s,"text_delta")!="")report("text",Str(s,"text_delta"));
-    var summary=Str(s,"reasoning_summary");if(summary!=""&&Str(s,"state")=="DONE")report("summary",summary);
+    if(Str(s,"step_type")=="reasoning")report("phase",Lang("思考中","Thinking"));var summary=Str(s,"reasoning_summary");if(summary!=""&&Str(s,"state")=="DONE")report("summary",summary);
    }
    if(kind=="interrupted"){detail+=" "+Str(e,"detail");if(status=="")status=Str(e,"status");}
    if(kind=="error"){detail+=" "+Str(e,"message")+" "+Str(e,"error");}
@@ -160,7 +160,7 @@ partial class ChordWeave {
   string args=(dir==null||lead?"--mode plan ":"--mode accept-edits ")+"--sandbox --settings {\\\"allowNonWorkspaceAccess\\\":false} --disable-slash-commands --input-format stream-json --output-format stream-json --model \""+model+"\"";
   AgyStream(CheckedClient("Antigravity"),args,Json().Serialize(new{@event="user",message=new{content=text}}),dir,model,emit);
 #endif
-  if(!done||String.IsNullOrWhiteSpace(content))return new{failure=AgyProblem(status,detail,lastTool),usage,reason=status};
+  if(!done||String.IsNullOrWhiteSpace(content))return new{failure=AgyProblem(status,detail,lastTool)+(detail.Trim()==""?"":" · "+SafeDiagnostic(detail.Trim())),usage,reason=status};
   return new{requested=model,model=actual,content,usage,evidence=new{provider="Antigravity",accepted=session,conversation,source=actual!=""?"result":session!=""?"init":"requested"}};
  }
  static string BuddyTool(out string prefix){

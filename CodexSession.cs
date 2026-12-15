@@ -10,7 +10,7 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 partial class ChordWeave {
  static Map Part(Map m,string key){return m!=null&&m.ContainsKey(key)?m[key] as Map:null;}
  sealed class CodexSession {
-  public bool Writable; public Action<string,string> Report;
+  public string Effort="";public bool Writable; public Action<string,string> Report;
   readonly TextReader input; readonly TextWriter output;
   string thread,turn,accepted,answer="";
   Map usage;
@@ -31,12 +31,13 @@ partial class ChordWeave {
    for(;;){
     var e=Next();if(Str(e,"id")!=id.ToString())continue;
     var r=Part(e,"result");
-    if(r==null)throw new Exception("Codex "+method+Lang(" 失败，请检查版本、账户及额度。"," failed. Check version, account and quota."));
+    if(r==null)throw new Exception("Codex "+method+" "+SafeDiagnostic(Str(Part(e,"error"),"message"))+Lang(" 失败，请检查版本、账户及额度。"," failed. Check version, account and quota."));
     return r;
    }
   }
   public object Run(string cwd,string model,string text){
-   Call(1,"initialize",new{clientInfo=new{name="chordweave",title="ChordWeave",version="0.8.2"},capabilities=new{experimentalApi=true}});
+   if(Report!=null)Report("phase",Lang("正在初始化 Codex","Initializing Codex"));
+   Call(1,"initialize",new{clientInfo=new{name="chordweave",title="ChordWeave",version="0.8.6"},capabilities=new{experimentalApi=true}});
    Send(new{method="initialized"});
    if(Str(Part(Call(2,"account/read",new{refreshToken=false}),"account"),"type")!="chatgpt")
     throw new Exception(Lang("需要使用 ChatGPT 登录 Codex。","Sign in to Codex with ChatGPT."));
@@ -57,7 +58,10 @@ partial class ChordWeave {
     throw new Exception(Lang("会话配置或模型与请求不符，已在发送前停止。","Session or model mismatch. Stopped before sending."));
    if(Writable)CheckClientFolder(cwd,Str(start,"cwd"));
    if(text==null)return accepted;
-   Send(new{id=4,method="turn/start",@params=new{threadId=thread,input=new[]{new{type="text",text}}}});
+   if(Report!=null)Report("phase",Lang("正在发送任务","Sending task"));
+   var request=new Map{{"threadId",thread},{"input",new[]{new{type="text",text}}}};
+   if(Effort!="")request["effort"]=Effort;
+   Send(new{id=4,method="turn/start",@params=request});
    var pending=new List<Map>();
    for(;;){
     var e=Next();
@@ -77,7 +81,7 @@ partial class ChordWeave {
    if(method=="turn/completed"){
     var result=Part(p,"turn");
     if(Str(result,"id")!=turn)return false;
-    if(Str(result,"status")!="completed")throw new Exception(Lang("Codex 本轮未完成，请检查额度及连接。","Codex turn incomplete. Check quota and connection."));
+    if(Str(result,"status")!="completed")throw new Exception(SafeDiagnostic(Str(Part(result,"error"),"message"))+" "+Lang("Codex 本轮未完成，请检查额度及连接。","Codex turn incomplete. Check quota and connection."));
     return true;
    }
    if(Str(p,"turnId")!=turn)return false;
@@ -89,6 +93,7 @@ partial class ChordWeave {
    if(Report!=null&&method=="item/agentMessage/delta")Report("text",Str(p,"delta"));
    if(Report!=null&&method=="item/started"){
     var tool=Part(p,"item");string type=Str(tool,"type");
+    if(type=="reasoning")Report("phase",Lang("思考中","Thinking"));
     if(type!="agentMessage"&&type!="reasoning"&&type!="userMessage")Report("tool",type+" "+Str(tool,"tool"));
    }
    if(method=="item/completed"){
@@ -113,16 +118,16 @@ partial class ChordWeave {
     evidence=new{accepted,routes=routes.ToArray(),threadId=thread,turnId=turn,source=routes.Count==0?"thread/start":"model/rerouted"}};
   }
  }
- static object RunCodex(string exe,string model,string text,string workspace=null,Action<string,string> report=null){
+ static object RunCodex(string exe,string model,string text,string workspace=null,Action<string,string> report=null,string effort=""){
   var dir=workspace??Path.Combine(Path.GetTempPath(),"ChordWeave-"+Guid.NewGuid().ToString("N"));
   if(workspace==null)Directory.CreateDirectory(dir);
   try{
    var start=ClientStart(exe,"app-server --stdio -c model_provider=openai -c mcp_servers={} -c features.apps=false -c features.memories=false -c web_search=disabled",dir);
-   using(var proc=Process.Start(start)){
+   using(var proc=Process.Start(start))using(Track(proc)){
     var drain=proc.StandardError.BaseStream.CopyToAsync(Stream.Null);
     try{
      var writer=new StreamWriter(proc.StandardInput.BaseStream,new UTF8Encoding(false)){NewLine="\n"};
-     var session=new CodexSession(proc.StandardOutput,writer){Writable=workspace!=null,Report=report};
+     var session=new CodexSession(proc.StandardOutput,writer){Writable=workspace!=null,Report=report,Effort=effort};
      var job=Task.Run(()=>session.Run(dir,model,text));
      if(Task.WhenAny(job,Task.Delay(300000)).GetAwaiter().GetResult()!=job)
       throw new Exception(Lang("Codex 超时，未切换 API","Codex timeout. No API fallback."));

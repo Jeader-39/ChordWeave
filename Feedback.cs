@@ -44,7 +44,7 @@ partial class ChordWeave{
   return "https://github.com/Jeader-39/ChordWeave/issues/new?title="+Uri.EscapeDataString(title)+"&body="+Uri.EscapeDataString(body);
  }
  object PrepareFeedback(Map q){
-  var title="[ChordWeave 0.8.2] "+Str(q,"title").Trim();
+  var title="[ChordWeave 0.8.6] "+Str(q,"title").Trim();
   var body=Str(q,"body").Trim();
   if(title.Length>130||title.Any(Char.IsControl)||body.Length<1||body.Length>3000)throw new IOException(Lang("请检查标题和描述","Check title and description"));
   if(Str(q,"channel")=="issues"){

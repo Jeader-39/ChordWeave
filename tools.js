@@ -57,16 +57,16 @@ function toolConsent(){
 function clockText(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function pulseBoard(){
  const r=current,n=r.members.length,steps=new Map(r.steps.map(x=>[x.index,x]))
- return '<div class="bar lineup"><b>'+T('协作进度','Team progress')+'</b><small>'+active.size+T(' 人工作中　',' active　')+steps.size+' / '+n+T(' 已完成',' complete')+'</small></div><div class="meter"><i style="width:'+steps.size*100/n+'%"></i></div><div id="rail" class="ensemble">'+r.members.map((m,i)=>{
+ return (r.outputDir?'<div class="bar out86">'+btn(T('打开产出文件夹','Open output folder'),'api(\'showFolder\',{task:current.id}).catch(e=>notify(e.message))','line mini')+'</div>':'')+waitingBanner()+'<div class="bar lineup"><b>'+T('协作进度','Team progress')+'</b><small>'+active.size+T(' 人工作中　',' active　')+steps.size+' / '+n+T(' 已完成',' complete')+'</small></div><div class="meter"><i style="width:'+steps.size*100/n+'%"></i></div><div id="rail" class="ensemble">'+r.members.map((m,i)=>{
   const a=live[i],s=steps.get(i),err=r.failures?.findLast(f=>f.index===i),tok=a?.tokens??s?.usage?.total_tokens??err?.usage?.total_tokens
   let status=a?(a.action||(!i?T('正在分工','Planning'):i===n-1?T('复核中','Reviewing'):T('执行中','Working'))):s?T('已完成','Complete'):err?T('失败','Failed'):stop||r.error?T('已停止','Stopped'):i===n-1?T('等待执行结果','Awaiting results'):i&&!steps.has(0)?T('等待分工','Awaiting plan'):T('排队中','Queued')
-  return '<button class="part '+(a?'now':s?'past':err?'fail':'')+'" onclick="showVoice('+i+')" aria-expanded="'+(openedVoice===i)+'"><span><i></i>'+displayLabel(i,n)+'</span><b title="'+esc(m.model)+'">'+esc(m.p)+' <small>'+esc(modelName(m.p,m.model)||m.model)+'</small></b><span title="'+esc(status)+'">'+esc(status)+'</span><small>'+(tok!=null?Number(tok).toLocaleString('en-US')+' tokens':'—')+'</small><small '+(a?'data-start="'+a.start+'"':'')+'>'+(a?clockText(Date.now()-a.start):s?.ms!=null?clockText(s.ms):'—')+'</small><span>'+(openedVoice===i?'⌃':'⌄')+'</span></button>'
+  return '<button class="part '+(a?'now':s?'past':err?'fail':'')+'" onclick="showVoice('+i+')" aria-expanded="'+(openedVoice===i)+'"><span><i></i>'+displayLabel(i,n)+'</span><b title="'+esc(m.model)+'">'+esc(m.p)+' <small>'+esc((modelName(m.p,m.model)||m.model)+effortLabel(m))+'</small></b><span title="'+esc(status)+'">'+esc(status)+'</span><small>'+(tok!=null?Number(tok).toLocaleString('en-US')+' tokens':'—')+'</small><small '+(a?'data-start="'+a.start+'"':'')+'>'+(a?clockText(Date.now()-a.start):s?.ms!=null?clockText(s.ms):'—')+'</small><span>'+(openedVoice===i?'⌃':'⌄')+'</span></button>'
  }).join('')+'</div><small class="railTip">'+T('点击成员查看动态。用量以模型回传为准。','Select a member for details. Usage appears when reported.')+'</small>'+voiceDetail()
 }
 function voiceDetail(){
  const i=openedVoice,a=live[i]||current.steps.find(x=>x.index===i),m=current.members[i]
  if(!m)return ''
- return '<div class="partDetail"><b>'+esc(displayLabel(i,current.team.length)+' · '+m.p+' / '+m.model)+'</b><small>'+esc(m.job)+'</small>'+traces(a?.events)+'<pre>'+esc(a?.text||a?.findings?.[0]?.slice(-1600)||current.failures?.findLast(f=>f.index===i)?.error||T('等待返回内容','Waiting for output'))+'</pre></div>'
+ return '<div class="partDetail"><b>'+esc(displayLabel(i,current.team.length)+' · '+m.p+' / '+m.model)+'</b><small>'+esc(m.job)+'</small>' + workerActions(i)+traces(a?.events)+'<pre>' +esc(a?.text||a?.findings?.[0]?.slice(-1600)||a?.action||current.failures?.findLast(f=>f.index===i)?.error||T('等待返回内容','Waiting for output'))+'</pre></div>'
 }
 function showVoice(i){openedVoice=openedVoice===i?-1:i;refreshBoard()}
 function refreshBoard(){

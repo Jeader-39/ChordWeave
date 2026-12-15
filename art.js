@@ -231,20 +231,20 @@ function routeExtras(r,tools,extras){
  }
  r.skippedTools=extras.length-tools.filter(t=>t.external).length
 }
-async function smartLoad(r,tools){
+async function smartLoad(r,tools,ctx,only=-1){
  for(const s of localServices()){
-  if(stop||!r.routing[s.id])continue
-  let c=connections.get(s.id)
+  if((ctx?ctx.stop:stop)||!r.routing[s.id]||only>0&&![r.routing[s.id]].flat().includes(only))continue
+  let c=ctx?null:connections.get(s.id)
   if(!c||c.dir!==r.outputDir){
    c=await api('toolConnect',{...s,autoTask:r.id})
-   connections.set(s.id,c)
+   if(!ctx)connections.set(s.id,c)
   }
   for(const t of c.tools){
    if(t.name==='file_create'&&Object.keys(r.routing).length===4&&!/html|markdown|csv|json|python|网页|源码|代码|脚本/i.test(r.task))continue
    tools.push({id:s.id,name:t.name,service:s.name,worker:r.routing[s.id]})
   }
  }
- routeExtras(r,tools,connectedExtras().flatMap(s=>connections.get(s.id).tools.map(t=>({id:s.id,name:t.name,service:s.name,description:t.description}))))
+ routeExtras(r,tools,connectedExtras().filter(s=>jobs.size<=1&&connections.get(s.id).dir===outputDir).flatMap(s=>connections.get(s.id).tools.map(t=>({id:s.id,name:t.name,service:s.name,description:t.description}))))
  r.sharedTools=tools
 }
 function styleInfo(r){

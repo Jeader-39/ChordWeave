@@ -43,7 +43,7 @@ partial class ChordWeave {
   try{
    var utf=new UTF8Encoding(false);
    var start=ClientStart(exe,args,dir);
-   using(var proc=Process.Start(start)){
+   using(var proc=Process.Start(start))using(Track(proc)){
     var stdout=proc.StandardOutput.ReadToEndAsync();var stderr=proc.StandardError.ReadToEndAsync();
     var send=Task.Run(()=>{using(var stream=proc.StandardInput.BaseStream){
      if(input!=null){var bytes=utf.GetBytes(input+"\n");stream.Write(bytes,0,bytes.Length);}
@@ -54,7 +54,7 @@ partial class ChordWeave {
     }
     if(!Task.WaitAll(new Task[]{stdout,stderr},5000))throw new Exception(Lang("客户端未完成输出","Client output timeout"));
     if(status)return proc.ExitCode==0?(stdout.Result+stderr.Result).Trim():"";
-    if(proc.ExitCode!=0||send.IsFaulted)throw new Exception(Lang("客户端调用失败。请检查登录、额度、模型及 CLI 版本。未切换 API。","Client failed. Check sign-in, quota, model and CLI version. No API fallback."));
+    if(proc.ExitCode!=0||send.IsFaulted)throw new Exception(SafeDiagnostic(stderr.Result)+" "+Lang("客户端调用失败。请检查登录、额度、模型及 CLI 版本。未切换 API。","Client failed. Check sign-in, quota, model and CLI version. No API fallback."));
     return stdout.Result;
    }
   }finally{try{Directory.Delete(dir,false);}catch{}}
@@ -65,6 +65,17 @@ partial class ChordWeave {
    throw new Exception(Lang("请先运行 codex login 并选择 ChatGPT 登录。","Run codex login and sign in with ChatGPT first."));
   return exe;
  }
+ static Dictionary<string,string> BundledEfforts(){
+  var result=new Dictionary<string,string>();
+#if TEST
+  result["gpt-demo"]="low,medium,high,xhigh,max,ultra,persistent";
+#else
+  var catalog=Decode(ExecuteClient(FindClient("Codex"),"debug models --bundled",null,false));
+  foreach(var m in Rows(catalog,"models").OfType<Map>())result[Str(m,"slug")]=Efforts(m);
+#endif
+  return result;
+ }
+ static string Efforts(Map m){return String.Join(",",Rows(m,"supported_reasoning_levels").OfType<Map>().Select(v=>Str(v,"effort")).Where(v=>v!=""));}
  static object ClientCatalog(string p){
 #if TEST
   return new{ids=new[]{p=="Codex"?"gpt-demo":p=="WorkBuddy"?"default":"gemini-demo"},more=false};
@@ -93,7 +104,7 @@ partial class ChordWeave {
   return new{ids=ids.ToArray(),info,more=false};
 #endif
  }
- static object ClientReply(string p,string model,string role,string prompt,string dir,Action<string,string> report,bool lead=false,bool sharedTurn=false){
+ static object ClientReply(string p,string model,string role,string prompt,string dir,Action<string,string> report,bool lead=false,bool sharedTurn=false,string effort=""){
   if(!Regex.IsMatch(model,@"\A[A-Za-z0-9][A-Za-z0-9._() -]{0,119}\z"))throw new Exception(Lang("请核对客户端模型名称","Check the client model name"));
   string text=(dir==null?"Respond in text only. Do not use tools, files, shell, or external services.":"Work only in the current task folder. Create requested deliverables there. Never overwrite other members' files. Return a summary and relative filenames.")+"\n"+role+"\n\n"+prompt;
   if(dir!=null){
@@ -107,7 +118,7 @@ partial class ChordWeave {
 #if TEST
   return ReplayCodex(model,false,false);
 #else
-  return RunCodex(CheckedClient(p),model,text,dir,report);
+  return RunCodex(CheckedClient(p),model,text,dir,report,effort);
 #endif
  }
 }

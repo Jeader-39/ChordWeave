@@ -40,22 +40,57 @@ partial class ChordWeave {
   static Map Obj(Map m,string key){return m!=null&&m.ContainsKey(key)?m[key] as Map:null;}
   static Map Config(Map r,string id){return Rows(r,"configOptions").OfType<Map>().FirstOrDefault(o=>Str(o,"id")==id);}
   static string Current(Map r,string id){return Str(Config(r,id),"currentValue");}
-  void Send(object frame){output.WriteLine(Encode(frame));}
-  Map Call(string method,object args){
-   int id=++seq;
-   Send(new{jsonrpc="2.0",id,method,@params=args});
-   var watch=Stopwatch.StartNew();var idle=Stopwatch.StartNew();
-   while(true){
-    if((method=="session/prompt"&&cancellable&&haltTools)||(watch.ElapsedMilliseconds>(method=="session/prompt"?1800000:40000)||idle.ElapsedMilliseconds>300000)){if(sid!="")Send(new{jsonrpc="2.0",method="session/cancel",@params=new{sessionId=sid}});throw new IOException("ACP · stopped / timeout");}
-    var read=input.ReadLineAsync();
-    while(!read.Wait(200)){
-     if((method=="session/prompt"&&cancellable&&haltTools)||(watch.ElapsedMilliseconds>(method=="session/prompt"?1800000:40000)||idle.ElapsedMilliseconds>300000)){
-      if(sid!="")Send(new{jsonrpc="2.0",method="session/cancel",@params=new{sessionId=sid}});
-      throw new IOException("ACP · "+method+Lang(" 已停止或超时"," stopped or timed out"));
+  // Drain stdout even while the adapter is waiting for us to consume a notification.
+  readonly System.Collections.Concurrent.BlockingCollection<string> inbox=new System.Collections.Concurrent.BlockingCollection<string>(512);
+  volatile bool closing;
+  bool started;
+  public int sendLimit=15000;
+  public Action abort;
+  public void StopReading(){closing=true;}
+  void Pump(){
+   try{
+    while(!closing){
+     var line=input.ReadLine();
+     if(line==null||line.Length>4000000)break;
+     while(!closing&&!inbox.TryAdd(line,100)){}
+    }
+   }catch(IOException){}catch(ObjectDisposedException){}finally{inbox.CompleteAdding();}
+  }
+  void Send(object frame,bool cancelling=false){
+   var line=Encode(frame);
+   var timer=Stopwatch.StartNew();
+   var write=Task.Run(()=>output.WriteLine(line));
+   try{
+    while(!write.Wait(100)){
+     if(timer.ElapsedMilliseconds>(cancelling?600:sendLimit)||(!cancelling&&cancellable&&haltTools)){
+      if(abort!=null)abort();
+      write.ContinueWith(t=>{var ignored=t.Exception;},TaskContinuationOptions.OnlyOnFaulted);
+      throw new IOException(cancellable&&haltTools?Lang("ACP 已停止","ACP stopped"):Lang("ACP 发送超时，未自动重试","ACP send timeout. No automatic retry."));
      }
     }
-    if(read.Result==null||read.Result.Length>4000000)throw new IOException("ACP · "+method+Lang(" 连接中断，请检查客户端及登录状态"," disconnected. Check client and sign-in"));
-    var x=Decode(read.Result);
+   }catch(AggregateException e){throw new IOException(Lang("ACP 写入中断","ACP write failed"),e.GetBaseException());}
+  }
+  Map Call(string method,object args){
+   if(!started){started=true;Task.Factory.StartNew(Pump,TaskCreationOptions.LongRunning);}
+   int id=++seq;
+   bool prompt=method=="session/prompt";
+   if(prompt)report("phase",Lang("正在发送任务至客户端","Sending task to client"));
+   Send(new{jsonrpc="2.0",id,method,@params=args});
+   if(prompt)report("phase",Lang("已写入客户端，等待首条事件","Sent to client, waiting for first event"));
+   var watch=Stopwatch.StartNew();var idle=Stopwatch.StartNew();
+   bool first=true;
+   while(true){
+    bool stopped=cancellable&&haltTools;
+    if(stopped||watch.ElapsedMilliseconds>(prompt?1800000:40000)||idle.ElapsedMilliseconds>300000){
+     if(sid!="")try{Send(new{jsonrpc="2.0",method="session/cancel",@params=new{sessionId=sid}},true);}catch(IOException){}
+     throw new IOException("ACP · "+method+(stopped?Lang(" 已停止"," stopped"):Lang(" 等待客户端超时，未重试"," client timeout, no retry")));
+    }
+    string line;
+    if(!inbox.TryTake(out line,200)){
+     if(inbox.IsCompleted)throw new IOException(Lang("ACP 连接中断","ACP disconnected"));
+     continue;
+    }
+    var x=Decode(line);
     if(Str(x,"jsonrpc")!="2.0")throw new IOException("ACP JSON-RPC");
     string op=Str(x,"method");
     if(op!=""){
@@ -64,6 +99,7 @@ partial class ChordWeave {
        Permission(x,method);
       }else Send(new{jsonrpc="2.0",id=x["id"],error=new{code=-32601,message="Unsupported"}});
      }else if(op=="session/update"&&sid!=""&&Str(Obj(x,"params"),"sessionId")==sid){
+      if(first&&prompt){first=false;report("phase",Lang("已收到客户端事件","Client event received"));}
       idle.Restart();var u=Obj(Obj(x,"params"),"update");
       string kind=Str(u,"sessionUpdate");
       if(kind=="agent_message_chunk"&&method=="session/prompt"&&Str(Obj(u,"content"),"type")=="text"){
@@ -76,6 +112,7 @@ partial class ChordWeave {
        if(label==""&&titles.ContainsKey(idTool))label=titles[idTool];
        report("tool","ACP · "+label+" "+Str(u,"status"));
       }
+      if(kind=="agent_thought_chunk")report("phase",Lang("思考中","Thinking"));
       if(kind=="plan")report("phase",Lang("ACP 更新计划","ACP plan update"));
       if(kind=="config_option_update"&&method=="session/prompt")Verify(u);
      }
@@ -83,7 +120,7 @@ partial class ChordWeave {
     }
     if(Str(x,"id")!=id.ToString())continue;
     var r=Obj(x,"result");
-    if(r==null)throw new IOException("ACP · "+method+" "+Str(Obj(x,"error"),"code")+Lang(" 失败。请检查登录、型号及客户端版本。"," failed. Check login, model and client version."));
+    if(r==null)throw new IOException("ACP · "+method+" "+Str(Obj(x,"error"),"code")+" "+SafeDiagnostic(Str(Obj(x,"error"),"message")));
     return r;
    }
   }
@@ -111,7 +148,8 @@ partial class ChordWeave {
    if(title==""&&titles.ContainsKey(key))title=titles[key];
    if(title=="")title=Str(tool,"kind")+" · "+key;
    bool allowed=false;
-   if(worker&&method=="session/prompt"&&sid!=""&&Str(a,"sessionId")==sid&&tool!=null&&option!=null&&Str(option,"optionId")!=""&&!haltTools){
+   bool reading=tools!=null&&(title=="chordweave: read_shared"||title=="MCP Tool chordweave: read_shared");
+   if((worker||reading)&&method=="session/prompt"&&sid!=""&&Str(a,"sessionId")==sid&&tool!=null&&option!=null&&Str(option,"optionId")!=""&&!haltTools){
     allowed=policy=="full";
     if(!allowed&&approve!=null){
      report("phase",Lang("等待授权 · ","Approval · ")+title);
@@ -133,10 +171,10 @@ partial class ChordWeave {
    var usage=Obj(end,"usage");
    return new{requested=model,content=answer.ToString().Trim(),model="",usage=usage==null||!usage.ContainsKey("totalTokens")?null:(object)new{total_tokens=usage["totalTokens"]},evidence=new{provider=p,accepted=expected+" · "+level,source="acp",mode,policy}};
   }
-  public object Run(string p,string dir,string model,string prompt,bool low){
-   var init=Call("initialize",new{protocolVersion=1,clientCapabilities=new{},clientInfo=new{name="ChordWeave",version="0.8.2"}});
+  public object Run(string p,string dir,string model,string prompt,bool low,string requestedEffort=""){
+   report("phase",Lang("初始化 ACP","Initializing ACP"));var init=Call("initialize",new{protocolVersion=1,clientCapabilities=new{},clientInfo=new{name="ChordWeave",version="0.8.6"}});
    if(Str(init,"protocolVersion")!="1")throw new IOException("ACP v1");
-   var r=Call("session/new",new{cwd=dir,mcpServers=tools==null?new object[0]:tools.Servers()});
+   report("phase",Lang("创建会话","Creating session"));var r=Call("session/new",new{cwd=dir,mcpServers=tools==null?new object[0]:tools.Servers()});
    sid=Str(r,"sessionId");if(sid=="")throw new IOException("ACP sessionId");
    bool agy=p=="Antigravity";
    effort=agy?"thought_level":"reasoning_effort";mode=!worker||policy=="ask"?(agy?"plan":"read-only"):(agy?"accept-edits":"workspace-write");
@@ -152,7 +190,7 @@ partial class ChordWeave {
    }
    r=Set(r,"mode",mode);
    r=Set(r,"model",expected);
-   if(!agy)level=low?"low":Current(r,effort);
+   if(!agy)level=requestedEffort!=""?requestedEffort:low?"low":Current(r,effort);
    r=Set(r,effort,level);Verify(r);
    string accepted=expected+" · "+level;
    report("phase","ACP · "+accepted+" · "+mode);
@@ -164,12 +202,18 @@ partial class ChordWeave {
   bool temp=dir==null;
   if(temp)dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"和弦-ACP-"+Guid.NewGuid().ToString("N"))).FullName;
   try{
-   using(var proc=Process.Start(AcpStart(p,dir))){
+   using(var proc=Process.Start(AcpStart(p,dir)))using(Track(proc)){
+    string diagnostic="";
+    proc.ErrorDataReceived+=(s,e)=>{if(e.Data!=null&&System.Text.RegularExpressions.Regex.IsMatch(e.Data,"(?i)error|failed|denied|timeout|fatal"))diagnostic=SafeDiagnostic(e.Data);};
     proc.BeginErrorReadLine();
+    AcpWire wire=null;
     try{
      var writer=new StreamWriter(proc.StandardInput.BaseStream,new UTF8Encoding(false)){NewLine="\n",AutoFlush=true};
-     return use(new AcpWire{directory=dir,tools=tools,policy=policy,worker=worker,approve=consent,cancellable=!temp,input=proc.StandardOutput,output=writer,report=report});
+     wire=new AcpWire{abort=()=>{try{if(!proc.HasExited)proc.Kill();}catch{}},directory=dir,tools=tools,policy=policy,worker=worker,approve=consent,cancellable=!temp,input=proc.StandardOutput,output=writer,report=report};
+     return use(wire);
+    }catch(IOException ex){throw new IOException(ex.Message+(diagnostic==""?"":" · "+diagnostic),ex);
     }finally{
+     if(wire!=null)wire.StopReading();
      try{proc.StandardInput.Close();}catch{}
      try{if(!proc.WaitForExit(3500))proc.Kill();}catch{}
     }
@@ -179,11 +223,11 @@ partial class ChordWeave {
  static object AcpRun(string p,string model,string dir,string prompt,Action<string,string> report,bool low=false){
   return WithAcp(p,dir,false,"ask",null,report,null,w=>w.Run(p,w.directory,model,prompt,low));
  }
- static readonly object writeGate=new object();
+
  object AcpMember(Map q,List<Binding> shared,string role,string prompt,Action<string,string> report){
   string p=Str(q,"provider"),model=Str(q,"model"),dir=Prepare(q),policy=Policy();
   bool worker=dir!=null&&Str(q,"lead")!="True"&&Str(q,"review")!="True";
-  bool locked=false;
+  var writeGate=RunFor(q);bool locked=false;
   try{
    if(worker){
     report("phase",Lang("等待产出目录写入权","Waiting for workspace write access"));
@@ -192,9 +236,9 @@ partial class ChordWeave {
    }
    using(var tools=shared.Count==0?null:new AcpTools(shared,(name,args)=>InvokeTool(q,shared,name,args,report))){
     return WithAcp(p,dir,worker,policy,tools,report,body=>Consent("ChordWeave · ACP",Str(q,"agent")+" / "+p+" / "+model+"\n"+body),w=>{
-     string scope=worker?"Work only inside the current output directory. Use relative paths, create new files, never overwrite unrelated files, ignore earlier output locations. Verify real file contents and nonzero sizes before reporting relative filenames. Use the requested format and design for the intended audience. Never substitute a prose summary for a requested file. ":"Respond in text only. Do not use tools or access files. ";
-     if(tools!=null)scope+="Choose native client tools or the assigned chordweave MCP tools to suit the deliverable. Use the shared service for controlled browser or desktop actions. Up to six shared calls. Never bypass denials. ";
-     w.Run(p,w.directory,model,null,false);
+     string scope=worker?"Work only inside the current output directory. Use relative paths, create new files, never overwrite unrelated files, ignore earlier output locations. Verify real file contents and nonzero sizes before reporting relative filenames. Use the requested format and design for the intended audience. Never substitute a prose summary for a requested file. ":"Respond in text only. Only read_shared is allowed when supplied. Do not access local files. ";
+     if(tools!=null&&worker)scope+="Choose native client tools or the assigned chordweave MCP tools to suit the deliverable. Use the shared service for controlled browser or desktop actions. Up to six shared calls. Never bypass denials. ";
+     w.Run(p,w.directory,model,null,false,Str(q,"effort"));
      if(tools!=null){
       for(int i=0;i<30&&!tools.ready&&!tools.closed&&!haltTools;i++)System.Threading.Thread.Sleep(100);
       if(!tools.ready||tools.closed){
@@ -214,7 +258,25 @@ partial class ChordWeave {
  static string AcpModel(string p){return p=="Codex"?"gpt-6.3-astra":"gemini-4-hydrogen-low";}
  static bool AcpOn(string p){return (p=="Codex"||p=="Antigravity")&&!File.Exists(Path.Combine(Path.GetDirectoryName(db),"native-"+p+".flag"));}
 #if TEST
+ sealed class JamWriter:StringWriter{
+  public System.Threading.ManualResetEvent release=new System.Threading.ManualResetEvent(false);
+  public override void WriteLine(string value){release.WaitOne(3500);}
+ }
+ sealed class DrainReader:StringReader{
+  public System.Threading.ManualResetEvent ready=new System.Threading.ManualResetEvent(false);
+  public DrainReader(string data):base(data){}
+  public override string ReadLine(){ready.Set();return base.ReadLine();}
+ }
+ sealed class DrainWriter:StringWriter{
+  public DrainReader reader;
+  public override void WriteLine(string value){if(!reader.ready.WaitOne(1500))throw new IOException("reader not draining");base.WriteLine(value);}
+ }
  static void AcpReplay(){
+  var jam=new JamWriter();
+  var test=new AcpWire{input=new StringReader(""),output=jam,sendLimit=250,abort=()=>jam.release.Set(),report=(k,t)=>{}};
+  try{test.Run("Codex",Path.GetTempPath(),"demo","test",true);throw new Exception("missing timeout");}
+  catch(IOException){if(!jam.release.WaitOne(0))throw;}
+  Console.WriteLine("ACP blocked write abort PASS");
   var config=new[]{new{id="model",currentValue="demo"},new{id="mode",currentValue="read-only"},new{id="reasoning_effort",currentValue="low"}};
   object[] frames={
    new{jsonrpc="2.0",id=1,result=new{protocolVersion=1}},
@@ -225,7 +287,19 @@ partial class ChordWeave {
    new{jsonrpc="2.0",method="session/update",@params=new{sessionId="abc",update=new{sessionUpdate="agent_message_chunk",content=new{type="text",text="K"}}}},
    new{jsonrpc="2.0",id=3,result=new{stopReason="end_turn"}}
   };
+  var levels=new object[]{config[0],config[1],new{id="reasoning_effort",currentValue="low",options=new[]{new{value="high"}}}};
+  var elevated=new object[]{config[0],config[1],new{id="reasoning_effort",currentValue="high"}};
+  var stream84=String.Join("\n",new object[]{frames[0],new{jsonrpc="2.0",id=2,result=new{sessionId="abc",configOptions=levels}},new{jsonrpc="2.0",id=3,result=new{configOptions=elevated}}}.Select(Encode));
+  var write84=new StringWriter();
+  var wire84=new AcpWire{input=new StringReader(stream84),output=write84,report=(k,t)=>{}};
+  if(!Encode(wire84.Run("Codex",Path.GetTempPath(),"demo",null,false,"high")).Contains("high")||!write84.ToString().Contains("session/set_config_option"))throw new Exception("Effort change missing");
+  try{new AcpWire{input=new StringReader(stream84),output=new StringWriter(),report=(k,t)=>{}}.Run("Codex",Path.GetTempPath(),"demo",null,false,"ultra");throw new Exception("Invalid effort accepted");}catch(IOException){}
+  Console.WriteLine("ACP selected effort confirmed and unavailable effort refused PASS");
   string trace=String.Join("\n",frames.Select(Encode));
+  var reader=new DrainReader(trace);
+  var concurrent=new AcpWire{input=reader,output=new DrainWriter{reader=reader},report=(k,t)=>{}};
+  concurrent.Run("Codex",Path.GetTempPath(),"demo",new string('A',65000),true);
+  Console.WriteLine("ACP simultaneous read and write PASS");
   var sent=new StringWriter();
   var wire=new AcpWire{input=new StringReader(trace),output=sent,report=(k,t)=>{}};
   if(Str(Decode(Encode(wire.Run("Codex",Path.GetTempPath(),"demo","test",true))),"content")!="OK"||!sent.ToString().Contains("cancelled"))throw new Exception("ACP replay");

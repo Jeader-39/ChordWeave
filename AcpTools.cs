@@ -54,7 +54,7 @@ partial class ChordWeave{
      var frame=Decode(line);if(!frame.ContainsKey("id"))continue;
      var id=frame["id"];var args=Part(frame,"params");object result;
      switch(Str(frame,"method")){
-      case "initialize":result=new{protocolVersion=Str(args,"protocolVersion"),capabilities=new{tools=new{}},serverInfo=new{name="ChordWeave",version="0.8.2"}};break;
+      case "initialize":result=new{protocolVersion=Str(args,"protocolVersion"),capabilities=new{tools=new{}},serverInfo=new{name="ChordWeave",version="0.8.6"}};break;
       case "ping":result=new{};break;
       case "tools/list":result=new{tools=list.Select(b=>new{name=b.alias,description=Str(b.tool,"description"),inputSchema=b.tool["inputSchema"]}).ToArray()};ready=true;break;
       case "tools/call":{

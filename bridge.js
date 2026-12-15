@@ -5,7 +5,7 @@ window.chrome.webview.addEventListener('message',({data})=>{
  if(!cb)return
  if(data.progress){cb.progress?.(data.progress);return}
  bridge.delete(data.id)
- if(data.value?.failure)cb.reject(Object.assign(Error(data.value.failure),{usage:data.value.usage,reason:data.value.reason}));else if(data.error)cb.reject(Error(data.error));else cb.resolve(data.value)
+ if(data.value?.failure)cb.reject(Object.assign(Error(data.value.failure),{usage:data.value.usage,reason:data.value.reason,partial:data.value.partial,continued:data.value.continued}));else if(data.error)cb.reject(Error(data.error));else cb.resolve(data.value)
 })
 function api(path,data={},progress){
  return new Promise((resolve,reject)=>{

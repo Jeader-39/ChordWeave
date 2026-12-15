@@ -103,7 +103,7 @@ minimizeToTray=File.Exists(Path.Combine(folder,"close-to-tray.flag"));
 #endif
    var box=WindowState==FormWindowState.Normal?Bounds:RestoreBounds;
    try{File.WriteAllLines(layout,new[]{box.X.ToString(),box.Y.ToString(),box.Width.ToString(),box.Height.ToString(),WindowState==FormWindowState.Maximized?"yes":"no"});}catch{}
-   haltTools=true;
+   haltTools=true;StopPart(new Map());
    if(Monitor.TryEnter(toolGate)){try{foreach(var service in services.Values)service.Dispose();}finally{Monitor.Exit(toolGate);}}
    tray.Visible=false;tray.Dispose();menu.Dispose();
   };
@@ -172,20 +172,27 @@ minimizeToTray=File.Exists(Path.Combine(folder,"close-to-tray.flag"));
       File.WriteAllText(path+".new",Json().Serialize(q),new UTF8Encoding(false));
       if(File.Exists(path))File.Replace(path+".new",path,null);else File.Move(path+".new",path);
      }break;
-    case "toolStop":haltTools=true;break;
+    case "toolStop":StopPart(q);break;
+    case "forgetPages":ForgetPages(Str(q,"task"));break;
+    case "sharedPage":value=await Task.Run(()=>StorePage(q));break;
     case "artRef":value=ReferenceArt();break;
     case "toolPick":
      using(var d=new OpenFileDialog{Filter="Executable (*.exe)|*.exe"})if(d.ShowDialog(this)==DialogResult.OK)value=d.FileName;
      break;
     case "toolConnect":
-     if(running&&(outputRun==null||Str(q,"autoTask")!=outputRun.Id||!IsBuiltin(Str(q,"id"))||haltTools))throw new IOException("Busy");
+     if(running&&(!outputs.ContainsKey(Str(q,"autoTask"))||!IsBuiltin(Str(q,"id"))||haltTools))throw new IOException("Busy");
      if(Str(q,"id")=="desktop")ChooseDesktop(q);
      if(!IsBuiltin(Str(q,"id"))&&!Approve("ChordWeave · MCP",Lang("仅运行可信程序。服务以当前用户权限运行，可访问目录之外的文件和网络。","Run only trusted programs. This service runs as your user and can access files outside the folder and the network.")+"\n\n"+Str(q,"exe")+"\n"+Encode(q["args"])+"\n"+ReadOutput()))throw new IOException(Lang("连接已取消","Connection cancelled"));
      value=await Task.Run(()=>Connect(q));break;
-    case "toolClose":if(!running||outputRun==null)await Task.Run(()=>Disconnect(Str(q,"id")));break;
+    case "toolClose":
+     if(Str(q,"finished")!="")await Task.Run(()=>Disconnect(Str(q,"finished")+":"+Str(q,"id")));
+     else if(!running||outputRun==null)await Task.Run(()=>Disconnect(Str(q,"id")));break;
     case "prepareFeedback":value=PrepareFeedback(q);break;
+    case "original84":value=await Task.Run(()=>Original84(q));break;
+    case "preview84":{
+     var source=e.AdditionalObjects.OfType<CoreWebView2File>().Single().Path;
+     value=await Task.Run(()=>Preview84(source));break;}
     case "dropContext":{
-     if(running)throw new IOException("Busy");
      var paths=e.AdditionalObjects.OfType<CoreWebView2File>().Select(x=>x.Path).ToArray();
      value=await Task.Run(()=>DropContext(paths));break;}
     case "scanSkills":{
@@ -210,7 +217,8 @@ minimizeToTray=File.Exists(Path.Combine(folder,"close-to-tray.flag"));
      value=await Task.Run(()=>RunFor(q).Finish());break;
     case "init":value=await Task.Run<object>(()=>{lock(gate)return new{feedbackAddress=FeedbackAddress(),policy=Policy(),acp=new{Codex=AcpOn("Codex"),Antigravity=AcpOn("Antigravity")},abilities=LoadAbilities(),outputDir=ReadOutput(),registry=LoadRegistry(),ranks=LoadRanks(),english=English,closeToTray=minimizeToTray,state=Json().Deserialize<Map>(Read()),skills=Library()};});break;
     case "save":value=await Task.Run(()=>Save(q));break;
-    case "catalog":value=await Task.Run(()=>Catalog(q));break; case "ask":value=await Task.Run(()=>Model(q,(kind,txt)=>Progress(id,kind,txt)));break;
+    case "codexLevels":value=await Task.Run(()=>BundledEfforts());break;
+    case "catalog":value=await Task.Run(()=>Catalog(q));break; case "ask":value=await AskPart(q,id);break;
     case "quota":value=await Task.Run(()=>Quota(q));break;
     case "pickOutput":value=PickOutput();break;
     case "beginOutput":haltTools=false;value=await Task.Run(()=>BeginOutput(q));break;
@@ -219,13 +227,13 @@ minimizeToTray=File.Exists(Path.Combine(folder,"close-to-tray.flag"));
     case "previewPage":value=await Task.Run(()=>PreviewPage(q));break;
     case "image":value=await Task.Run(()=>ImageData(HistoryDir(q),Str(q,"name")));break;
     case "showFolder":{
-     var dir=HistoryDir(q);if(!Directory.Exists(dir))throw new IOException(Lang("目录不存在","Missing directory"));
+     OutputRun activeOutput;var dir=Str(q,"previous")==""&&outputs.TryGetValue(Str(q,"task"),out activeOutput)?RunFor(q).Dir:HistoryDir(q);if(!Directory.Exists(dir))throw new IOException(Lang("目录不存在","Missing directory"));
      System.Diagnostics.Process.Start("explorer.exe","\""+dir+"\"");break;}
     case "copyHelp":Clipboard.SetText(Str(q,"text"));break;
     case "website":{
      var url=Str(q,"provider")=="Codex"?"https://chatgpt.com/codex/settings/usage":Str(q,"provider")=="Antigravity"?"https://antigravity.google/":"https://platform.deepseek.com/usage";
      System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url){UseShellExecute=true});break;}
-    case "busy":running=(bool)q["on"];break;
+    case "busy":if((bool)q["on"])busyIds.Add(Str(q,"task"));else busyIds.Remove(Str(q,"task"));running=busyIds.Count>0;break;
     case "language":
      string languageFile=Path.Combine(folder,"english.flag");
      if((bool)q["english"])File.WriteAllText(languageFile,"en");else File.Delete(languageFile);

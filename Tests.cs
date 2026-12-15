@@ -175,7 +175,9 @@ partial class ChordWeave {
 
    string tid=Guid.NewGuid().ToString();
    var mq=Decode(Encode(new{task=tid,expected=target,approved=true,key="test-only",model="chart-test",provider="DeepSeek",role="worker",prompt="chart",mcp=new[]{new{id="chart",name="bar_chart"}}}));
-   BeginOutput(mq);
+   var lane86=BeginOutput(mq);
+   Connect(new Map{{"autoTask",tid},{"id","chart"}});
+   if(!lane86.StartsWith(Path.Combine(target,DateTime.Now.ToString("yyyy-MM-dd"))))throw new Exception("Date path");
    foreach(var platform in new[]{"DeepSeek","Claude"}){
     mq["provider"]=platform;
     var resp=Decode(Encode(await Task.Run(()=>Model(mq,(k,t)=>Console.WriteLine(k+" "+t)))));
@@ -211,7 +213,8 @@ partial class ChordWeave {
     if(input.Text!="verified"||!clicked)throw new Exception("Desktop actions failed");
     Console.WriteLine("Desktop scoped fixture, password exclusion, fill + press PASS");
    }
-   BeginOutput(mq);
+   var lane86b=BeginOutput(mq);
+   Connect(new Map{{"autoTask",tid},{"id","chart"}});
    var bindings=Bindings(mq);int calls=0;
    await Task.Run(()=>ReplayWorker(mq,bindings));
    var session=CliTurns(mq,bindings,"worker","mock",(k,t)=>{},(role,context)=>{
@@ -227,7 +230,21 @@ partial class ChordWeave {
    if(Rows(Decode(Encode(EndOutput(mq))),"files").Length!=3)throw new Exception("CLI outputs");
    Console.WriteLine("CLI multi-round tool results, usage and stop PASS");
 
-   File.Copy(Directory.GetFiles(target,"Chart-*.png")[0],"sample-chart.png",true);
+   var test86=Decode(Encode(new{task=Guid.NewGuid().ToString(),expected=target,approved=true,key="test-only",model="continue86",provider="DeepSeek",role="worker",prompt="text",autoContinue=true,outputLimit=6144,index=3}));
+   var outDir86=BeginOutput(test86);
+   foreach(var provider86 in new[]{"DeepSeek","Claude"}){
+    test86["provider"]=provider86;
+    var pass=Decode(Encode(Model(test86,(k,t)=>{})));
+    if(Str(pass,"content")!="Part-one overlap-second-part done"||Str(Part(pass,"usage"),"total_tokens")!="15"||Str(pass,"continued")!="2")throw new Exception("Continuation and dedup "+Encode(pass));
+   }
+   test86["model"]="continue86-fail";
+   var fail86=Decode(Encode(Model(test86,(k,t)=>{})));
+   if(Str(fail86,"partial")!="Part-one overlap-"||!Str(fail86,"failure").Contains("disconnect"))throw new Exception("Lost partial");
+   test86["autoContinue"]=false;
+   if(Str(Decode(Encode(Model(test86,(k,t)=>{}))),"continued")!="0")throw new Exception("Unexpected paid continuation");
+   if(Rows(Decode(Encode(EndOutput(test86))),"files").Length!=2||File.ReadAllText(Directory.GetFiles(outDir86,"Partial-*.md")[0])!="Part-one overlap-")throw new Exception("Partial MD");
+   Console.WriteLine("API capacity, two continuations, dedup, usage, disconnect, disabled and partial Markdown PASS");
+   File.Copy(Directory.GetFiles(lane86b,"Chart-*.png")[0],"sample-chart.png",true);
    Console.WriteLine("MCP stdio discovery + two mock model protocols + real PNGs PASS");
    await web.ExecuteScriptAsync(@"linkService(0);window.tempRoster=roster;roster=[{p:'Antigravity',model:'gemini-4-hydrogen-medium'},{p:'DeepSeek',model:'deepseek-flash'},{p:'Codex',model:'gpt-6.3-astra'},{p:'GLM',model:'glm-5'},{p:'Claude',model:'sonnet'}];draft='根据本周的练习记录绘制图表，并整理一份小结。';go(0);busy=true;current={online:true,members:roster,team:roster.map(m=>m.p),steps:[{index:0,usage:{total_tokens:1234},ms:8600}]};active.add(1);active.add(2);live={1:{start:Date.now()-5300,action:'MCP · ChordWeave / bar_chart',events:[],tokens:402},2:{start:Date.now()-3200,action:'正在输出',events:[]}};render()");
    await WaitFor("document.querySelectorAll('.part').length===5 && !linking");
@@ -469,7 +486,7 @@ partial class ChordWeave {
    await WaitFor("!busy && current?.steps.length===22 && current.status==='复核完成' && state.rev===15");
    await CheckNotes(22);
    Console.WriteLine("22-agent run PASS");
-   await web.ExecuteScriptAsync("start();run();cancelRun()");
+   await web.ExecuteScriptAsync("$('draft').value='取消测试';start();run();cancelRun()");
    await WaitFor("!busy && current?.status==='已停止' && current.steps.length<=1 && state.rev===16");
    Console.WriteLine("Stop PASS");
    await web.ExecuteScriptAsync("go(4);selectProvider(6);clearKey()");
@@ -484,12 +501,12 @@ partial class ChordWeave {
    await WaitFor("$('modal').open");
    await web.ExecuteScriptAsync("closePop();go(0);draft='';newTask()");
    Size=new System.Drawing.Size(1120,780);
-   await web.ExecuteScriptAsync(@"window.confirm=()=>true;window.before5=state.runs.length;
+   await web.ExecuteScriptAsync(@"window.confirm=()=>true;newTask();window.before5=state.runs.length;
     roster=[{p:'OpenAI',model:'gpt-demo'},{p:'Antigravity',model:'gemini-demo'},{p:'DeepSeek',model:'truncate-demo'}];
     $('draft').value='核验复核流程与输出文件';updateDraft();start();if($('fileMode'))throw Error('unexpected checkbox');run();go(5);showSection(3)");
-   await WaitFor("!busy && page===5 && section===3 && current.steps.length===2 && current.error.includes('finish_reason=length') && current.error.includes('13000') && state.rev===17");
+   await WaitFor("!busy && page===5 && section===3 && current.steps.length===2 && current.error.includes('finish_reason=length') && current.error.includes('26000') && current.failures[0].partial==='partial' && current.files.some(f=>f.name.startsWith('Partial-')) && state.rev===17");
    await web.ExecuteScriptAsync(@"quota(10);(async()=>{
-     current.filesEnabled=false;delete current.outputDir;delete current.fileStart
+     current.filesEnabled=false;current.files=[];delete current.outputDir;delete current.fileStart
      for(const s of current.steps)s.handoff_sha256=await hash(JSON.stringify([instructions(current,s.index),handoff(current,s.index),s.requestedModel]))
      await verify(current,true);window.previous5=JSON.stringify(current.steps)
     })()");
@@ -502,13 +519,17 @@ partial class ChordWeave {
    await WaitFor("!busy && current.steps.length===3 && state.rev===18 && current.status==='复核完成' && current.files.length===1 && JSON.stringify(current.steps.slice(0,2))===previous5 && state.runs.length===before5+1");
    await web.ExecuteScriptAsync("go(3)");
    await Shot("history");
-   var reports=Directory.GetFiles(target,"Review-*.md");
-   if(reports.Length<3||Directory.GetDirectories(target).Length!=0||File.ReadAllText(Path.Combine(target,"old.txt"))!="keep")throw new Exception("Wrong output destination");
+   var reports=Directory.GetFiles(target,"Review-*.md",SearchOption.AllDirectories);
+   if(reports.Length<3||Directory.GetDirectories(target).Length<1||File.ReadAllText(Path.Combine(target,"old.txt"))!="keep")throw new Exception("Wrong output destination");
    var other=Directory.CreateDirectory(Path.Combine(folder,"new folder")).FullName;
    StoreOutput(other);
    var savedRun=(Map)Rows((Map)Json().DeserializeObject(Read()),"runs")[0];
-   if(HistoryDir(new Map{{"task",Str(savedRun,"id")}})!=target)throw new Exception("history location changed");
-   Console.WriteLine("Direct output, existing files, historical path PASS");
+   if(HistoryDir(new Map{{"task",Str(savedRun,"id")}})!=Str(savedRun,"outputDir"))throw new Exception("history location changed");
+   var resume86=new Map{{"task",Str(savedRun,"id")},{"expected",target},{"resume",Str(savedRun,"outputDir")}};
+   StoreOutput(target);
+   if(BeginOutput(resume86)!=Str(savedRun,"outputDir"))throw new Exception("Retry must reuse output directory");
+   EndOutput(resume86);StoreOutput(other);
+   Console.WriteLine("Dated output, existing files, retry and historical path PASS");
    await web.ExecuteScriptAsync("changeTask(0,false)");
    await WaitFor("!writing && state.rev===19 && state.runs[0].archived && !liveOnly().includes(state.runs[0])");
    await web.ExecuteScriptAsync("go(5);showSection(2)");
@@ -532,7 +553,7 @@ partial class ChordWeave {
    await web.ExecuteScriptAsync("state.toolMode='manual';keys.DeepSeek='test-only';roster=[{p:'DeepSeek',model:'demo'},{p:'DeepSeek',model:'chart-test'},{p:'DeepSeek',model:'demo'}];go(0);$('draft').value='bar chart';start()");
    await WaitFor("!$('shareMcp') && pending.creation.mode==='smart'");
    await web.ExecuteScriptAsync("run()");
-   await WaitFor("!busy && !writing && current?.steps?.length===3 && current.steps[1].usage.total_tokens===8 && current.files.some(f=>f.name.endsWith('.png')) && current.steps[1].events.length===2");
+   await WaitFor("!busy && !writing && current?.steps?.length===3 && current.steps[1].usage.total_tokens===8 && current.files.some(f=>f.name.endsWith('.png')) && current.steps[1].events.filter(e=>e.kind!=='phase').length===2&&current.steps[1].events.some(e=>e.kind==='phase')");
    Console.WriteLine("WebView MCP automatic, dispatch, handoff and PNG tracking PASS");
    await web.ExecuteScriptAsync("go(6)");
    await WaitFor("!document.querySelector('.toolset')&&!writing&&document.querySelector('.autoServices')");
@@ -601,9 +622,17 @@ partial class ChordWeave {
     string doc=produce("word_create",new{title="Title",sections=new[]{new{heading="H",text="Body"}}});
     string sheet=produce("excel_create",new{rows=new object[]{new[]{"A","B"},new[]{1,2}}});
     string post=produce("poster_create",pitch);
-    var fake=new{id=inspectID,task="双场音乐会海报与演示文稿",outputDir=inspectFolder,online=true,steps=new object[0],team=new[]{"Kimi","Kimi","Kimi"},filesEnabled=true,files=new[]{new{name=deck,size=100},new{name=doc,size=100},new{name=sheet,size=100},new{name=post,size=100}},status="Review complete"};
+    File.WriteAllText(Path.Combine(inspectFolder,"notes.md"),"# 四季声景\n\n**演出安排**\n- 春日序曲\n- 夏夜音乐会\n<script>alert(1)</script>");
+    var fake=new{id=inspectID,task="双场音乐会海报与演示文稿",outputDir=inspectFolder,online=true,steps=new object[0],team=new[]{"Kimi","Kimi","Kimi"},filesEnabled=true,files=new[]{new{name=deck,size=100},new{name=doc,size=100},new{name=sheet,size=100},new{name=post,size=100},new{name="notes.md",size=150}},status="Review complete"};
     await web.ExecuteScriptAsync("state.runs.unshift("+Encode(fake)+");save().then(()=>window.saved70=true)");
     await WaitFor("window.saved70");
+    foreach(int j86 in new[]{0,1,2,4}){
+     await web.ExecuteScriptAsync("closePop();view86(0,"+j86+")");
+     await WaitFor(j86==4?"$('viewer86')?.innerText.includes('演出安排')&&!document.querySelector('#viewer86 script')":"document.querySelector('#viewer86 img')?.naturalWidth>0");
+     if(j86==0||j86==4)await Shot(j86==0?"slides86":"markdown86");
+    }
+    await web.ExecuteScriptAsync("closePop()");
+    Console.WriteLine("Local PPTX, DOCX, XLSX and sanitized Markdown viewer PASS");
     foreach(var fileName in new[]{doc,sheet,deck}){
      var thumb=Encode(PreviewPage(new Map{{"task",inspectID},{"name",fileName},{"page",0}}));
      if(!thumb.Contains("data:image/png"))throw new Exception("Preview failed");
@@ -660,6 +689,132 @@ partial class ChordWeave {
    await web.ExecuteScriptAsync("closePop();newTask()");
    await WaitFor("attachments.length===0&&selected.length===skills.length");
    Console.WriteLine("Drop, sharing, free typography and layout, style rename, delete, persistence and restore PASS");
+   English=false;
+   await web.ExecuteScriptAsync(@"closePop();uiLang(false);go(0);window.confirm=()=>true;tracks.clear();keys.DeepSeek='test-only';
+    roster=['demo','demo','slow-83','demo'].map((model,i)=>({p:'DeepSeek',job:'job'+i,model,locked:i===2}));render();
+    const rail83=$('rail').children, transfer83=new DataTransfer();
+    rail83[2].dispatchEvent(new DragEvent('dragstart',{dataTransfer:transfer83,bubbles:true}));
+    rail83[1].dispatchEvent(new DragEvent('drop',{dataTransfer:transfer83,bubbles:true,cancelable:true}));dragNote=-1");
+   await WaitFor("!writing&&roster[1].job==='job2'&&roster[1].locked&&roster[2].job==='job1'&&roster[0].job==='job0'");
+   await web.ExecuteScriptAsync(@"$('draft').value='春日摄影计划';start();window.first83=melodyId;window.id83=pending.id;run()");
+   await WaitFor("busy&&live[1]&&current.steps.some(s=>s.index===2)");
+   await web.ExecuteScriptAsync(@"newTask();roster=['demo','slow-83','demo'].map(model=>({p:'DeepSeek',model}));render();$('draft').value='整理读书笔记';start();window.second83=melodyId;window.idB=pending.id;run()");
+   await WaitFor("busy&&live[1]&&jobs.size===2&&current.isolated&&jobs.get(first83).r.outputDir!==current.outputDir");
+   await web.ExecuteScriptAsync("selectMelody(first83);openedVoice=1;live[1].last=Date.now()-70000;live[1].start=live[1].last;refreshBoard()");
+   await WaitFor("!!document.querySelector('.stalled')");
+   await Shot("parallel83");
+   await web.ExecuteScriptAsync("stopPart(1);selectMelody(second83)");
+   await WaitFor("!jobs.has(first83)&&state.runs.find(x=>x.id===id83)?.failures?.[0]?.index===1");
+   await WaitFor("!busy&&!writing&&current.id===idB&&current.steps.length===3&&current.files.some(f=>f.name.startsWith('Review-'))");
+   await web.ExecuteScriptAsync("selectMelody(first83)");
+   await WaitFor("!!document.querySelector('.recover')&&current.steps.length===2&&!current.files.some(f=>f.name.startsWith('Review-'))");
+   await web.ExecuteScriptAsync("$('result').scrollIntoView()");
+   await Shot("recover83");
+   await web.ExecuteScriptAsync("recoverPart(id83,1,true);$('reviewM').value='demo';recoverPart(id83,1)");
+   await WaitFor("!busy&&!writing&&current.steps.length===4&&!current.error&&current.members[1].model==='demo'&&state.runs.filter(x=>x.id===id83).length===1");
+   await web.ExecuteScriptAsync("verify(current).then(()=>window.recovered83=true)");
+   await WaitFor("window.recovered83");
+   Console.WriteLine("Drag reorder, simultaneous melodies, warning, isolated cancellation, replacement and review PASS");
+   File.WriteAllText(ModePath,"smart");
+   await web.ExecuteScriptAsync(@"newTask();roster=['demo','demo','demo'].map(model=>({p:'DeepSeek',model}));render();receiveFiles([new File(['a'.repeat(1600000)+'tail83'],'long83.txt')])");
+   await WaitFor("!receiving&&attachments.length===1&&!!attachments[0].file");
+   await web.ExecuteScriptAsync("closePop();$('draft').value='核对长文';start();window.doc83=pending.documents-1;run()");
+   await WaitFor("!busy&&!writing&&current.documents>0&&current.steps.length===3&&!current.error");
+   var rr83=(Map)Rows(Decode(Read()),"runs")[0];
+   int doc83=(int)rr83["documents"]-1;
+   if(!File.ReadAllText(PagePath(Str(rr83,"id"),doc83),System.Text.Encoding.Unicode).EndsWith("tail83"))throw new Exception("Lost end of large file");
+   await web.ExecuteScriptAsync("changeTask(0,true)");
+   await WaitFor("!writing&&!current");
+   if(File.Exists(PagePath(Str(rr83,"id"),doc83)))throw new Exception("Orphaned shared file");
+   Console.WriteLine("Large file streaming, all-role lookup and snapshot removal PASS");
+   await web.ExecuteScriptAsync("newTask();roster=['demo','slow-83','demo'].map(model=>({p:'DeepSeek',model}));render();$('draft').value='restart';start();run()");
+   await WaitFor("busy&&!!live[1]");
+   await web.ExecuteScriptAsync("restartPart(1,true);$('reviewM').value='demo';restartPart(1)");
+   await WaitFor("!busy&&!writing&&current.steps.length===3&&!current.error&&current.members[1].model==='demo'&&current.failures.length===1");
+   Console.WriteLine("In-flight replacement PASS");
+   if(File.Exists("sample84.pdf")&&!Encode(Preview84(Path.GetFullPath("sample84.pdf"))).Contains("ChordWeave pdf text"))throw new Exception("PDF preview");
+   if(File.Exists("sample84.tar")&&Rows(Decode(Encode(Preview84(Path.GetFullPath("sample84.tar")))),"docs").Length!=1)throw new Exception("TAR preview");
+   var testArchive=Path.Combine(folder,"技术笔记.zip");
+   using(var archive=System.IO.Compression.ZipFile.Open(testArchive,System.IO.Compression.ZipArchiveMode.Create)){
+    foreach(var name in new[]{"docs/讲义.txt","../unsafe.txt",".env","docs/图.png"})using(var sw=new StreamWriter(archive.CreateEntry(name).Open()))sw.Write("local test");
+   }
+   var opened84=Decode(Encode(Preview84(testArchive)));
+   if(Rows(opened84,"docs").Length!=2||(int)opened84["skipped"]!=2)throw new Exception("Archive preview");
+   var out84=new Map();ApplyEffort("DeepSeek","max",out84);
+   if(Str(out84,"reasoning_effort")!="max"||Str(Part(out84,"thinking"),"type")=="disabled")throw new Exception("DeepSeek effort");
+   out84.Clear();ApplyEffort("Claude","high",out84);
+   if(!Encode(out84).Contains("output_config"))throw new Exception("Claude effort");
+   await web.ExecuteScriptAsync(@"newTask();tracks.clear();go(0);document.querySelector('.song').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));act84('rename');$('title84').value='春季摄影作品集';act84('commit')");
+   await WaitFor("!writing&&document.querySelector('.song span').textContent==='春季摄影作品集'");
+   await web.ExecuteScriptAsync(@"roster=['gpt-demo','gpt-demo','gpt-demo'].map((model,i)=>({p:'Codex',model,job:'分工 '+i}));render();editMember(0)");
+   await WaitFor("$('effortLevel')?.options.length===8");
+   await web.ExecuteScriptAsync("$('effortLevel').value='high'");
+   await Shot("effort84");
+   await web.ExecuteScriptAsync("commitMember(false)");
+   await WaitFor("!writing&&roster[0].effort==='high'");
+   await web.ExecuteScriptAsync("moveNote(0,2)");
+   await WaitFor("!writing&&roster[2].effort==='high'&&roster[0].job==='分工 2'&&roster[1].job==='分工 1'");
+   await web.ExecuteScriptAsync("moveNote(1,0)");
+   await WaitFor("!writing&&roster[0].job==='分工 1'&&roster[1].job==='分工 2'");
+   await web.ExecuteScriptAsync(@"receiveFiles([{path:'摄影笔记/春天.toml',file:new File(['title=42'],'春天.toml')},{path:'摄影笔记/.env',file:new File(['private'],'secret')},new File([new Uint8Array([1,2,3])],'photo.png')])");
+   await WaitFor("!receiving&&attachments.length===2&&attachments[0].name.includes('/')&&attachments[1].source&&!attachments[1].copy");
+   await WaitFor("!$('modal').open&&document.querySelectorAll('.card85').length===2&&!$('nav').innerText.includes('任务记录')&&$('pinRows').getBoundingClientRect().top<$('recentRows').getBoundingClientRect().top");
+   await web.ExecuteScriptAsync("materials();setSharing(false)");
+   await WaitFor("attachments.every(f=>f.on)&&!$('materialsPanel').innerText.includes('photo.png')");
+   await web.ExecuteScriptAsync("setSharing(true);closePop();document.querySelector('.card85>input').click()");
+   await WaitFor("materialBundle().attachments.length===1");
+   await web.ExecuteScriptAsync("checkFiles85(true);document.querySelector('.more85').click()");
+   await WaitFor("$('recentRows').children.length>3&&$('recentRows').scrollHeight>$('recentRows').clientHeight");
+   await Shot("import85");
+   await web.ExecuteScriptAsync("window.navY85=()=>document.querySelector('#songsBox+button').getBoundingClientRect().top;window.before85=navY85();$('deskToggle').click()");
+   await WaitFor("!expanded&&Math.abs(navY85()-before85)<1&&!$('songsBox').children.length");
+   await Shot("closed85");
+   await web.ExecuteScriptAsync("$('deskToggle').click()");
+   await WaitFor("expanded&&Math.abs(navY85()-before85)<1");
+   Size=MinimumSize;
+   await Task.Delay(200);
+   await Shot("small85");
+   Size=new System.Drawing.Size(1120,780);
+   await web.ExecuteScriptAsync("recentLimit=3;syncNav()");
+   Console.WriteLine("Inline attachments, independent selection, pinned order and scrollable recent tasks PASS");
+   await web.ExecuteScriptAsync(@"attachments[1].copy=true;closePop();roster=['demo','demo','demo'].map(model=>({p:'DeepSeek',model,effort:'high'}));render();$('draft').value='整理春季摄影作品';start();window.last84=pending.id;run()");
+   await WaitFor("!busy&&!writing&&current?.steps.length===3&&current.title==='春季摄影作品集'&&current.steps[0].requestedEffort==='high'");
+   var report84=(Map)Rows(Decode(Read()),"runs")[0];
+   var copies84=Directory.GetFiles(Path.Combine(Str(report84,"outputDir"),".cw-input-"+Str(report84,"id")));
+   if(copies84.Length!=1||new FileInfo(copies84[0]).Length!=3)throw new Exception("Original copy");
+   await web.ExecuteScriptAsync(@"window.action84=(action)=>{const row=[...document.querySelectorAll('[data-record]')].find(x=>x.dataset.record===last84);row.dispatchEvent(new MouseEvent('contextmenu',{clientX:142,clientY:280,bubbles:true,cancelable:true}));if(action)act84(action)};action84('rename');$('title84').value='四月的光影';act84('commit')");
+   await WaitFor("!writing&&current.title==='四月的光影'&&current.task==='整理春季摄影作品'");
+   await web.ExecuteScriptAsync("action84('pin')");
+   await WaitFor("!writing&&document.querySelector('.pins')?.textContent.includes('四月的光影')");
+   await web.ExecuteScriptAsync("newTask();tracks.clear();render();action84('')");
+   await WaitFor("$('menu84')?.children.length===4");
+   await Shot("pinned84");
+   await web.ExecuteScriptAsync("hide84();document.querySelector('.pins .historySong button').click()");
+   await WaitFor("$('chat84')&&current.id===last84&&!draft");
+   await web.ExecuteScriptAsync("$('draft').value='把标题改成英文';start()");
+   await WaitFor("pending?.parentId===last84&&pending.input.includes('整理春季摄影作品')&&!pending.attachments");
+   await web.ExecuteScriptAsync("window.root84=last84;run()");
+   await WaitFor("!busy&&!writing&&current?.round===2&&roundsOf(current).length===2&&!current.error");
+   await web.ExecuteScriptAsync("window.last84=current.id;verify(current).then(()=>window.pass84=true)");
+   await WaitFor("window.pass84&&document.querySelectorAll('.ask84').length===2");
+   await Shot("chat86");
+   await web.ExecuteScriptAsync("document.querySelector('#chat84 .files86:last-child button').click()");
+   await WaitFor("$('viewer86')&&$('viewer86').innerText.includes('OK')");
+   await web.ExecuteScriptAsync("closePop()");
+   await web.ExecuteScriptAsync("action84('archive')");
+   await WaitFor("!writing&&state.runs.find(r=>r.id===last84)?.archived&&!document.querySelector('.pins').textContent.includes('四月的光影')");
+   await web.ExecuteScriptAsync("changeTask(state.runs.findIndex(r=>r.id===last84),false)");
+   await WaitFor("!writing&&!state.runs.find(r=>r.id===last84).archived");
+   await web.ExecuteScriptAsync("newTask();tracks.clear();init().then(()=>window.reloaded84=true)");
+   await WaitFor("window.reloaded84&&liveOnly().filter(x=>threadKey(x)===root84).length===1");
+   await web.ExecuteScriptAsync("document.querySelector('.pastSongs:not(.pins) .historySong button').click()");
+   await WaitFor("current?.id===last84&&document.querySelectorAll('.ask84').length===2");
+   await web.ExecuteScriptAsync("$('draft').value='请缩短说明';start()");
+   await WaitFor("pending?.round===3&&pending.conversation.length===2&&pending.parentId===last84");
+   await web.ExecuteScriptAsync("closePop();pending=null;action84('delete')");
+   Console.WriteLine("Multi-turn chat, history integrity, reload and third turn preview PASS");
+   await WaitFor("!writing&&!state.runs.some(r=>threadKey(r)===root84)");
+   Console.WriteLine("Folder and ZIP previews, original copy, effort, role swaps, melody title, history menu and pinned tasks PASS");
    await web.ExecuteScriptAsync("window.confirm=()=>true;clearKeys().then(()=>window.forgot=true)");
    await WaitFor("window.forgot && !Object.keys(keys).length");
    if(File.Exists(KeyVault.Location(folder)))throw new Exception("Clear all failed");
@@ -673,7 +828,3 @@ partial class ChordWeave {
   Close();
  }
 }
-
-
-
-

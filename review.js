@@ -97,7 +97,7 @@ function canvasRole(r,i){
 }
 
 function tweakControls(v){
- if(!v.data.objects?.length||v.k||!v.r.outputDir||v.r.outputDir!==outputDir||/[\\/]/.test(v.f.name))return ''
+ if(!v.data.objects?.length||v.k||!v.r.outputDir||v.r.outputDir!==outputDir&&!v.r.outputDir.startsWith(outputDir.replace(/[\\/]$/,'')+'\\')||/[\\/]/.test(v.f.name))return ''
  return '<details class="tweak"><summary>'+T('直接调整这一页','Edit this slide')+'</summary><small>'+T('位置和尺寸均为百分比。每个文本框使用统一格式。','Position and size are percentages. One style per text box.')+'</small><select id="elementChoice" onchange="elementForm()">'+v.data.objects.map((o,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(o.text?.slice(0,24)||o.kind)+'</option>').join('')+'</select><div id="elementFields"></div>'+btn(T('另存 PPT 副本','Save PPT copy'),'saveSlideCopy()','line mini')+'</details>'
 }
 function elementForm(){
@@ -127,4 +127,29 @@ async function saveSlideCopy(){
   await inspectFile(v.i,updated.files.length-1,0,v.page)
   notify(T('已另存副本，原稿保留','Saved a copy. Original retained.'))
  }catch(e){notify(e.message)}finally{v.saving=false}
+}
+
+// Read-only local viewer. Keep output text out of model prompts.
+function viewButton86(f,i,j,k=0){
+ if(!/\.(docx|pptx|xlsx|md|markdown)$/i.test(f.name))return ''
+ return btn(T('查看','View'),'view86('+i+','+j+','+k+')','mini line')
+}
+function inlineFiles86(r,i){
+ if(!r.files?.length)return ''
+ return '<div class="files86">'+r.files.map((f,j)=>'<div class="bar"><span>'+esc(f.name)+'</span>'+viewButton86(f,i,j)+'</div>').join('')+'</div>'
+}
+let open86=0
+async function view86(i,j,k=0,page=0){
+ const r=state.runs[i],f=(k?r.earlierFiles[k-1]:r).files[j],ticket=++open86
+ try{
+  const data=await api('previewPage',{task:r.id,name:f.name,previous:k?k-1:undefined,page})
+  if(ticket!==open86||r.id!==state.runs[i]?.id)return
+  const target='view86('+i+','+j+','+k+','
+  const note=data.image?(/\.xlsx$/i.test(f.name)?T('首张工作表 · 简化预览','First worksheet · simplified preview'):T('简化预览 · 点击放大','Simplified preview · click to zoom')):T('Markdown · 本地只读','Markdown · local read-only')
+  pop(f.name,'<div id="viewer86"><div class="bar"><small>'+note+'</small><div class="row">'+(page?btn('‹',target+(page-1)+')','line mini'):'')+'<small>'+(page+1)+' / '+data.total+'</small>'+(page+1<data.total?btn('›',target+(page+1)+')','line mini'):'')+'</div></div><section>'+(data.image?'<img alt="'+esc(f.name)+'" src="'+esc(data.image)+'" onclick="this.classList.toggle(\'large86\')">':md(data.text))+'</section><div class="bar">'+btn(T('打开产出文件夹','Open output folder'),'openFiles('+i+','+k+')','link mini')+btn(T('返回任务','Back to task'),'openRun('+i+')','line mini')+'</div></div>')
+ }catch(e){notify(T('无法预览 · ','Preview unavailable · ')+e.message)}
+}
+function limits86(p,id){
+ const r=record(p,id)
+ return {outputLimit:r.info?.output||r.custom?.output,contextLimit:r.info?.context||r.custom?.context}
 }

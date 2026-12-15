@@ -165,7 +165,13 @@ partial class ChordWeave{
   if(!Regex.IsMatch(name,@"(?i)\A[^\\/:]+\.pptx\z")||page<0||page>=300)throw new IOException("Invalid file");
   var source=Path.Combine(HistoryDir(q),name);
   string dir=CheckOutput(ReadOutput());
-  if(dir!=Str(q,"expected")||new FileInfo(source).Length>30000000||(File.GetAttributes(source)&FileAttributes.ReparsePoint)!=0)throw new IOException(Lang("文件或产出位置已改变","File or folder changed"));
+  if(dir!=Str(q,"expected"))throw new IOException("Output folder changed");
+  string location=Path.GetDirectoryName(source);
+  if(location!=dir){
+   if(!location.StartsWith(dir.TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase))throw new IOException("Output folder changed");
+   CheckDir(Path.GetDirectoryName(location));dir=CheckOutput(location);
+  }
+  if(new FileInfo(source).Length>30000000||(File.GetAttributes(source)&FileAttributes.ReparsePoint)!=0)throw new IOException(Lang("文件或产出位置已改变","File or folder changed"));
   string path="ppt/slides/slide"+(page+1)+".xml";
   using(var data=new MemoryStream()){
    using(var fs=File.OpenRead(source)){
@@ -209,13 +215,23 @@ partial class ChordWeave{
 
  static object PreviewPage(Map q){
   var dir=HistoryDir(q);var name=Str(q,"name");int page=Convert.ToInt32(q["page"]);
-  if(page<0||page>=300||Path.IsPathRooted(name)||name.Contains(":")||!Regex.IsMatch(name,@"(?i)\.(docx|xlsx|pptx)$"))throw new IOException();
+  if(page<0||page>=(Regex.IsMatch(name,@"(?i)\.(md|markdown)$")?800:300)||Path.IsPathRooted(name)||name.Contains(":")||!Regex.IsMatch(name,@"(?i)\.(docx|xlsx|pptx|md|markdown)$"))throw new IOException();
   foreach(var part in name.Split('\\','/')){
    if(part.TrimEnd('.',' ')==""||part.TrimEnd(' ','.')!=part)throw new IOException();
    dir=Path.Combine(dir,part);
    if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)throw new IOException();
   }
   if(new FileInfo(dir).Length>30000000)throw new IOException("30 MB");
+  if(Regex.IsMatch(dir,@"(?i)\.(md|markdown)$")){
+   var text=File.ReadAllText(dir,System.Text.Encoding.UTF8);
+   const int size=40000;
+   int offset=page*size;
+   if(offset>text.Length)throw new IOException("Page unavailable");
+   int end=Math.Min(offset+size,text.Length);
+   if(offset>0&&Char.IsHighSurrogate(text[offset-1]))offset--;
+   if(end>0&&Char.IsHighSurrogate(text[end-1]))end--;
+   return new{text=text.Substring(offset,end-offset),total=Math.Max(1,(text.Length+size-1)/size)};
+  }
   using(var fs=File.OpenRead(dir))using(var z=new ZipArchive(fs,ZipArchiveMode.Read)){
    string ext=Path.GetExtension(dir).ToLowerInvariant();
    if(ext==".pptx"){

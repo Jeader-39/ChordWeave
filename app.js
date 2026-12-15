@@ -26,7 +26,7 @@ function memory(){return title(T('记忆库','Memory'),T('选择要共享的记�
 function edit(i){if(busy)return;pop(i<0?T('新建记忆','New memory'):T('编辑记忆','Edit memory'),T('<div class="stack"><textarea id="memo" rows="6" maxlength="2000" placeholder="希望团队记住什么？">','<div class="stack"><textarea id="memo" rows="6" maxlength="2000" placeholder="What should the team remember?">')+esc(state.mem[i]?.text)+T('</textarea><small>记忆以明文保存在本机，请勿写入密钥。修改不会改变历史任务快照。</small>','</textarea><small>Memories are stored in plain text on this device. Keep secrets out. Edits do not change previous task snapshots.</small>')+btn(T('保存记忆','Save memory'),'storeMem('+i+')','primary')+'</div>')}
 async function storeMem(i){let text=$('memo').value.trim();if(!text)return notify(T('请填写记忆','Enter a memory first.'));let m={id:state.mem[i]?.id||crypto.randomUUID(),text,time:new Date().toLocaleString(english?'en-US':'zh-CN')};if(i<0)state.mem.unshift(m);else state.mem[i]=m;if(shareAllDefault)resetSharing();await save();closePop();render()}
 async function removeMem(i){if(busy)return notify(T("请稍后删除","Wait for the task to finish"));if(!confirm(T('删除这条记忆？历史任务中的快照需单独删除。','Delete this memory? Previous task snapshots must be deleted separately.')))return;chosen=chosen.filter(id=>id!==state.mem[i].id);state.mem.splice(i,1);await save();render()}
-function historyView(){return title(T('任务记录','History'),T('输入、共享内容和各步结果以明文保存在本机。','Inputs, shared material and step results are stored locally in plain text.'),btn(T('核验 JSON','Verify JSON'),'chooseRecord()','line','check'))+recent(liveOnly())}
+function historyView(){return title(T('最近任务','Recent tasks'),T('输入、共享内容和各步结果以明文保存在本机。','Inputs, shared material and step results are stored locally in plain text.'),btn(T('核验 JSON','Verify JSON'),'chooseRecord()','line','check'))+recent(liveOnly())}
 let pending
 function offline(i,r){
  let lines=r.task.split(/\r?\n/),find=re=>lines.flatMap((x,j)=>re.test(x)?[T('第 ','Line  ')+(j+1)+T(' 行　',' : ')+x.trim().slice(0,160)]:[]).slice(0,4)
@@ -38,7 +38,7 @@ function offline(i,r){
  return [T('已核对上一步的 ','Checked  ')+(r.steps[1].findings.length-1)+T(' 条提取记录。','  excerpts from the previous step.'),...issues.length?issues:[T('基础规则未发现缺项，仍需人工复核。','Basic checks passed. Review the document manually.')],T('仅按文本规则检查，未执行文中命令。','Text checks only. No commands were run.')]
 }
 async function hash(s){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function cancelRun(){stop=true;if(online){api('toolStop');refreshBoard()}notify(T('当前步骤结束后将停止，已发送的请求可能计费。','Stopping after active requests finish. Charges may still apply.'))}
+function cancelRun(){stop=true;if(online){if(jobs.has(melodyId))jobs.get(melodyId).stop=true;api('toolStop',{task:current.id});refreshBoard()}notify(T('当前步骤结束后将停止，已发送的请求可能计费。','Stopping after active requests finish. Charges may still apply.'))}
 async function legacyRun(){
  if(busy||!pending)return
  closePop();let r=current=pending;pending=null;busy=true;api("busy",{on:true});stop=false;phase=0;render();$('draft').disabled=true
@@ -61,7 +61,7 @@ async function legacyRun(){
  finally{busy=false;api("busy",{on:false});state.runs.unshift(r);if(shareAllDefault)resetSharing();render();$('result').scrollIntoView({behavior:'smooth',block:'start'});try{await save()}catch(e){pop(T('记录未保存','Record not saved'),esc(e.message)+result(r))}}
 }
 function result(r){
- return '<div class="stack"><div class="bar"><h2>'+esc(statusText(r.status))+'</h2>'+(!busy?btn(T('导出 JSON','Export JSON'),"downloadRun('"+encodeURIComponent(r.id)+"')",'line mini','download'):'')+'</div>'+styleInfo(r)+taskTools(r)+(r.error?'<p class="danger">'+esc(r.error)+'</p>':'')+(r.format===4?[...r.steps].reverse():r.steps).map((s,i)=>'<article class="paper"><div class="bar"><b>'+esc(stepName(r,s)+(s.displayName&&s.displayName!==s.requestedModel?' · '+s.displayName:''))+'</b></div>'+(s.requestedModel?modelReceipt(s.requestedModel,s.model,s.evidence,s.usage):'<small>'+esc(s.model||T('离线规则','Local rules'))+'</small>')+traces(s.events)+md((!r.online&&r.steps.length===3?offline(i,r):s.findings).join('\n'))+'</article>').join('')+T('<details><summary>查看共同输入和 SHA-256 摘要</summary><small>','<details><summary>Shared input and SHA-256 digest</summary><small>')+esc(r.digest)+'</small><pre>'+esc(r.input)+'</pre></details></div>'
+ return '<div class="stack"><div class="bar"><h2>'+esc(statusText(r.status))+'</h2>'+(!busy?btn(T('导出 JSON','Export JSON'),"downloadRun('"+encodeURIComponent(r.id)+"')",'line mini','download'):'')+'</div>'+styleInfo(r)+taskTools(r)+failureHistory(r)+(r.error?'<p class="danger">'+esc(r.error)+'</p>':'')+(r.format===4?[...r.steps].reverse():r.steps).map((s,i)=>'<article class="paper"><div class="bar"><b>'+esc(stepName(r,s)+(s.displayName&&s.displayName!==s.requestedModel?' · '+s.displayName:''))+'</b></div>'+(s.requestedModel?modelReceipt(s.requestedModel,s.model,s.evidence,s.usage,s.requestedEffort):'<small>'+esc(s.model||T('离线规则','Local rules'))+'</small>')+(s.continued?'<small>'+T('自动续写次数 · ','Continuations · ')+s.continued+'</small>':'')+traces(s.events)+md((!r.online&&r.steps.length===3?offline(i,r):s.findings).join('\n'))+'</article>').join('')+T('<details><summary>查看共同输入和 SHA-256 摘要</summary><small>','<details><summary>Shared input and SHA-256 digest</summary><small>')+esc(r.digest)+'</small><pre>'+esc(r.input)+'</pre></details></div>'
 }
 // Verify structure, the common context and every handoff without loading records into the workspace.
 async function legacyVerify(r){
@@ -94,7 +94,7 @@ async function downloadRun(id){
 function about(){
  const keys=T(['搜索记忆、技能或历史','新建任务','预览分工或运行离线检查','打开文本文件','切换页面','关闭对话框'],['Search memory, skills or history','New task','Preview team or run offline check','Open a text file','Switch pages','Close dialog'])
  const shortcuts=['Ctrl + F','Ctrl + N','Ctrl + Enter','Ctrl + O','Ctrl + 1–6','Esc']
- pop(T('关于和弦','About ChordWeave'),'<div class="stack" id="aboutProject"><div class="bar"><b style="font-size:22px;color:var(--a)">ChordWeave</b><span class="tag">v0.8.2 · Alpha</span></div>'+
+ pop(T('关于和弦','About ChordWeave'),'<div class="stack" id="aboutProject"><div class="bar"><b style="font-size:22px;color:var(--a)">ChordWeave</b><span class="tag">v0.8.6 · Alpha</span></div>'+
  '<p>'+T('和弦是一款多智能体协作桌面应用。你可以为主控、执行和复核分别选择 AI 模型，也可以让和弦按任务自动分工。','ChordWeave is a desktop app for coordinating AI agents. Choose models to plan, carry out and review a task, or let ChordWeave assign the roles.')+'</p>'+
  '<p>'+T('团队共享你选中的记忆、技能和工具，生成的文件保存在你指定的文件夹。','The team shares the memories, skills and tools you select. Files are saved in your chosen folder.')+'</p>'+
  '<details><summary>'+T('键盘快捷键','Keyboard shortcuts')+'</summary>'+keys.map((s,i)=>'<div class="shortcutRow"><span><kbd>'+shortcuts[i].split(' + ').join('</kbd> + <kbd>')+'</kbd></span>'+s+'</div>').join('')+'</details>'+
@@ -102,7 +102,7 @@ function about(){
 }
 $('modal').addEventListener('close',()=>{issuePictures=[];$('modal').onpaste=null;if(page===0&&!busy)render()})
 document.addEventListener('keydown',e=>{
- if(!state||busy&&!/^Digit[1-6]$/.test(e.code)||e.isComposing||!e.ctrlKey||$('modal').open||$('skillReader'))return
+ if(!state||busy&&e.code!=='KeyN'&&!/^Digit[1-6]$/.test(e.code)||e.isComposing||!e.ctrlKey||$('modal').open||$('skillReader'))return
  let k=e.key.toLowerCase()
  if(k==='f'&&$('hits'))document.querySelector('.finder input').focus()
  else if(k==='n')newTask()

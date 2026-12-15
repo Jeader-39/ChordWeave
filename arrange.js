@@ -86,7 +86,7 @@ function suggestRoster(members,pool,task){
   const {c,reason}=options[0]
   counts.set(c,(counts.get(c)||0)+1)
   tables[i]=optionsAll.map(x=>({name:x.c.p+" / "+x.c.model,score:x.points.toFixed(1),base:x.base.toFixed(1),reason:x.reason,chosen:x.c===c,blocked:!!peer&&x.c.p===peer.p&&x.c.model===peer.model&&pool.length>1}))
-  result[i]={...members[i],p:c.p,model:c.model}
+  result[i]={...members[i],p:c.p,model:c.model,effort:changedEffort(members[i],c.p,c.model)}
   why[i]=reason
  }
  return {result,why,tables}

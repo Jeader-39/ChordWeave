@@ -1,34 +1,35 @@
 # 和弦开发计划 · ChordWeave roadmap
 
-[简体中文](README.md) · [English](README.en.md) · [Issues](https://github.com/Jeader-39/ChordWeave/issues)
+[简体中文](README.md) · [English](README.en.md) · [反馈 / Issues](https://github.com/Jeader-39/ChordWeave/issues)
 
-v0.8.6 已支持并行旋律、成员重试、思考档位选择和按轮保存产出。下面是拟定优先级，版本号和顺序会根据反馈调整，暂未承诺发布日期。
+## v0.8.7 Alpha · 已交付 / Shipped
 
-Parallel melodies, worker retries, effort selection and per-turn output folders shipped in v0.8.6. The following milestones are proposals. Feedback may change their order and scope.
+- 任务开始调用成员后在本机保存加密恢复记录。重新启动时只恢复已落盘的内容，不主动重发。
+- 重试时预览模型、指令和交接内容，提示文件副作用和费用风险。主控未完成时支持确认后重新运行全队。
+- 独立发布四个 MIT 模块，桌面版个人非商业使用免费。
 
-## v0.8.7 · 中断恢复 / Recovery
+Encrypted local recovery checkpoints, explicit retry previews, restart after an interrupted lead and independently reusable MIT components. The desktop build is free for personal non-commercial use.
 
-- 把已收到的正文、失败原因和后续选项放在一起。重试前展示将重发的材料，区分手动续写、重新生成和仅重试复核。
-- 用长文、空响应、断线和主动停止验证。重开应用后应能找到已保存的片段，避免重复执行写文件操作。
+## v0.8.8 · 交付能力 / Assignment
 
-Show partial text alongside the failure and preview what a retry will resend. Test long responses, empty replies, disconnects and cancellation. Recover saved fragments after restart without repeating file writes.
+检查工具、权限与模型能力是否足够完成任务。区分可以看图、写提示词和真正生成图片的成员。区分请求的思考档位和实际确认值。
 
-## v0.8.8 · 按交付能力选人 / Assignment by capability
+Check tool availability, effective permissions and model capabilities before assigning work. Separate image understanding, prompt writing and actual image creation. Distinguish requested effort from confirmed effort.
 
-- 在模型排序前检查接入方式、工具和实际权限，分别显示请求的思考档位与客户端确认的档位。
-- 用图片任务验证。能理解图片或编写提示词的模型不一定能生成图片。缺少生成能力时提前提示，完成后检查图片能否打开。
+## v0.8.9 · 对话记忆 / Context management
 
-Check available tools and permissions before ranking models. Distinguish requested effort from confirmed effort. For image tasks, check whether the selected worker can actually generate a decodable image and warn before dispatch when no route is available.
+在发送前展示上下文估算，允许用户保留关键要求和选择需要再次使用的文件。
 
-## v0.9.x · 文件与并行调度 / Files and scheduling
+Preview context estimates and let users retain key instructions and select earlier files explicitly.
 
-- 支持更多工作表、跨轮选择上次产出、对比修改前后版本。
-- 按平台限制并发，对同一桌面窗口和外部工具的冲突排队。显示等待原因，并允许单独取消。
+## v0.9.x · 协作与交付 / Collaboration
 
-Add sheet selection, explicit reuse of prior outputs and version comparison. Queue conflicting desktop and tool operations, explain waits and support cancellation per task.
+评估跨成员委派、复核退回修改、多工作表预览和版本对比。争用桌面或同一服务时排队并说明等待原因。
 
-## 走向 1.0 / Toward 1.0
+Explore delegation, review-driven corrections, worksheet selection and version comparison. Queue conflicting operations and explain waiting states.
 
-优先验证 Windows 更新、备份恢复、权限边界、中英文界面和安装包签名。其他桌面系统仍在评估中。
+## 1.0 之前 / Before 1.0
 
-Prioritize Windows upgrades, backup and recovery, permission boundaries, localization and signing. Support for other desktop platforms remains under evaluation.
+优先改进 Windows 升级、备份恢复、权限、性能及安装签名。其他平台仍在评估。以上计划会根据试用反馈调整。
+
+Prioritize Windows upgrades, backup and recovery, permissions, performance and signing. Other platforms remain under evaluation. Priorities may change with feedback.

@@ -136,3 +136,7 @@ THE SOFTWARE.
 ## Codex ACP
 
 @agentclientprotocol/codex-acp 2.14.1, Apache-2.0. Copyright 2025 JetBrains s.r.o. Bundled dist/index.js renamed to codex-acp.mjs without content changes. See ACP-LICENSE.txt and https://github.com/agentclientprotocol/codex-acp . Node.js and Codex CLI are external prerequisites.
+## T3 Code and ChordWeave modules
+
+modules/status.js adapts the status classification in summarizeSubagentStatuses (lines 56–66) from https://github.com/pingdotgg/t3code/blob/d5bda09f5f92fbeaf93527ad1e541a4aa26cf68f/packages/client-runtime/src/state/subagentDisplay.ts . Copyright (c) 2026 T3 Tools Inc., MIT. See T3-LICENSE.txt. The port returns counters and leaves localization to the host. No T3 runtime is bundled.
+The four ChordWeave modules are MIT licensed. See CHORDWEAVE-MODULES-LICENSE.txt in the distribution. LICENSE.txt in the distribution belongs to Microsoft WebView2.

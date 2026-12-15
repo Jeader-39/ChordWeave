@@ -1,8 +1,8 @@
-# 和弦 · ChordWeave
+﻿# 和弦 · ChordWeave
 
-**[下载 Windows x64 版 · Download for Windows x64](https://github.com/Jeader-39/ChordWeave/releases/download/v0.8.6/ChordWeave-v0.8.6-win-x64.zip)**　·　v0.8.6 Alpha
+**[下载 Windows x64 版 · Download for Windows x64](https://github.com/Jeader-39/ChordWeave/releases/download/v0.8.7/ChordWeave-v0.8.7-win-x64.zip)**　·　v0.8.7 Alpha
 
-[简体中文](README.md)　/　[English](README.en.md)　·　[发布说明 · Release notes](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.8.6)　·　[开发计划 · Roadmap](ROADMAP.md)　·　[反馈 · Issues](https://github.com/Jeader-39/ChordWeave/issues)
+[简体中文](README.md)　/　[English](README.en.md)　·　[发布说明 · Release notes](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.8.7)　·　[开发计划 · Roadmap](ROADMAP.md)　·　[反馈 · Issues](https://github.com/Jeader-39/ChordWeave/issues)
 
 和弦让多个 AI 在同一台电脑上分工协作。点选音符，为主控、执行和复核分别选择模型，也可以让和弦按任务自动编排。团队可以共享你选中的记忆、技能和工具。
 
@@ -10,32 +10,24 @@ ChordWeave is a Windows desktop app for coordinating AI agents. Select a note to
 
 Start with a slide deck, then ask the team to keep the first slide and turn the second into a timeline. Review files from each turn in the same conversation and reattach the original when needed.
 
-![Follow-up conversation and file actions](docs/screenshots/chat86.png)
+### 0.8.7 · After an interruption
 
-| Inspect or retry a worker | Browse a presentation locally |
-| --- | --- |
-| ![Worker progress](docs/screenshots/parallel83.png) | ![Slide viewer](docs/screenshots/slides86.png) |
+- When local checkpoints are available, reopening ChordWeave restores saved work without contacting providers. Inspect previous files and text fragments before retrying.
+- Preview the target model, instructions, shared input and handoff. Retry a worker, change its model or retry review alone. An unfinished lead requires a confirmed team restart. Retries can incur fees and repeat file operations.
+- Checkpoints use Windows account encryption. Unsaved text, content never returned by a provider, tool state and unsent drafts can be lost. Normal history and memory remain local plain text. Back up your workspace before upgrading.
 
-*Actual v0.8.6 test windows with demo tasks, simulated replies and usage.*
+### Reuse and licensing
 
-## Changes since v0.8.2
+Maintained by Jeader-39 with development and testing assistance from OpenAI Codex. Desktop use is free for personal, non-commercial purposes.
 
+From 0.8.7 this repository publishes guides, screenshots and [MIT components](modules/README.md). Orchestration, recovery, integrations and the desktop UI are maintained privately. Use the Windows ZIP to run the app. GitHub source archives contain only public files. Older history remains visible and is outside the module grant.
 
-
-- **0.8.6** adjusts API output budgets, continues truncated text and saves available fragments. Open dated per-turn folders and preview PPTX, DOCX, XLSX and Markdown locally.
-- **0.8.5** puts attachments above the composer and consolidates history under Recent tasks.
-- **0.8.4** adds follow-up turns, task management, draggable roles, effort controls, folders and archives.
-- **0.8.3** adds parallel melodies, live progress, inactivity warnings and individual worker recovery.
-
-Finish running tasks, quit from the tray, back up your workspace, extract the complete ZIP into a new folder and run `ChordWeave.exe`. This unsigned Windows x64 preview requires .NET Framework 4.8 and WebView2 Runtime.
-
-**Limits and costs.** New tasks select all memories and skills by default. Check what you send to providers. Automatic continuation can add up to two billed requests per API member. Disable it before sending if needed. Native clients control their own limits. Check joins and reattach originals when needed. Follow-ups share excerpts from up to six turns. Office previews simplify layout and show only the first Excel sheet. Tests used local fixtures and simulated models. Live provider coverage is incomplete.
-
-Next priorities are recovery, capability-aware assignment, document viewing and scheduling. Please report problems via [Issues](https://github.com/Jeader-39/ChordWeave/issues/new) or [email](mailto:chordweave.feedback@outlook.com) with the version, connection type, reproduction steps and redacted screenshots. Never include keys or private documents.
+The status classifier adapts [T3 Code](https://github.com/pingdotgg/t3code/blob/d5bda09f5f92fbeaf93527ad1e541a4aa26cf68f/packages/client-runtime/src/state/subagentDisplay.ts#L56-L66) with the original MIT notice. No T3 Code installation is required. See [license scope](LICENSE.md).
 
 
+![Recovery on startup with demo data](docs/screenshots/restored87.png)
 
-See the [roadmap](ROADMAP.md) for proposed milestones. Memories and task records are stored locally in plain text.
+Send feedback via [Issues](https://github.com/Jeader-39/ChordWeave/issues/new) or [email](mailto:chordweave.feedback@outlook.com). Include your version and redacted steps. Review all selected memory and skills before sending.
 
 ### 快速开始 · Quick start
 
@@ -75,7 +67,7 @@ Use Show more to expand the recent list or All to search history. Attachments ap
 - Open or drop UTF-8 text and code files without a fixed byte limit. Large files stream from disk. Office import extracts at most 8 million characters per file with 128 MB of relevant XML per file. Offline diagnostics still use short text.
 - Above the inline threshold, selected text is saved locally in plain text under shared-v1. Each member receives previews and an index and can search or read segments via read_shared, up to 12,000 UTF-16 units per call. Access depends on tool support, call budgets and context. Selection does not guarantee exhaustive reading. Task deletion removes the copies. JSON exports include only previews and indexes for large inputs.
 
-## 0.8.6 guide
+## 0.8.7 guide
 
 - New tasks select all memories and skills. Check private information and context size before confirming. Select all, clear all or change individual groups in Memory & skills.
 - Drop UTF-8 text, source code, DOCX, XLSX or PPTX files to attach text. No OCR or original Office files are sent. Drop a single SKILL.md to review imports. Confirmed materials are retained in local task history.

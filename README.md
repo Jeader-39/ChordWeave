@@ -1,8 +1,8 @@
-# 和弦 · ChordWeave
+﻿# 和弦 · ChordWeave
 
-**[下载 Windows x64 版 · Download for Windows x64](https://github.com/Jeader-39/ChordWeave/releases/download/v0.8.6/ChordWeave-v0.8.6-win-x64.zip)**　·　v0.8.6 Alpha
+**[下载 Windows x64 版 · Download for Windows x64](https://github.com/Jeader-39/ChordWeave/releases/download/v0.8.7/ChordWeave-v0.8.7-win-x64.zip)**　·　v0.8.7 Alpha
 
-[简体中文](README.md)　/　[English](README.en.md)　·　[发布说明 · Release notes](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.8.6)　·　[开发计划 · Roadmap](ROADMAP.md)　·　[反馈 · Issues](https://github.com/Jeader-39/ChordWeave/issues)
+[简体中文](README.md)　/　[English](README.en.md)　·　[发布说明 · Release notes](https://github.com/Jeader-39/ChordWeave/releases/tag/v0.8.7)　·　[开发计划 · Roadmap](ROADMAP.md)　·　[反馈 · Issues](https://github.com/Jeader-39/ChordWeave/issues)
 
 和弦让多个 AI 在同一台电脑上分工协作。点选音符，为主控、执行和复核分别选择模型，也可以让和弦按任务自动编排。团队可以共享你选中的记忆、技能和工具。
 
@@ -10,33 +10,24 @@ ChordWeave is a Windows desktop app for coordinating AI agents. Select a note to
 
 在同一条旋律里，你可以先让团队整理一份演示文稿，再说「保留第一页，第二页改成时间线」。在对话里查看每轮文件，需要原件时重新添加即可。
 
-![同一条旋律里的多轮对话与文件预览入口](docs/screenshots/chat86.png)
+### 0.8.7 · 断了以后，从哪里继续？
 
-| 单独处理等待过久的执行成员 | 直接在和弦里翻阅演示文稿 |
-| --- | --- |
-| ![进度与单独重试](docs/screenshots/parallel83.png) | ![幻灯片查看器](docs/screenshots/slides86.png) |
+- 协作中断后，重新打开和弦。若有可用的本机记录，协作台会提示恢复。先检查已有文件和收到的片段，再决定下一步。恢复本身不会请求模型。
+- 某个执行成员失败时，可以单独重试或换模型。复核失败时，可以只重试复核。主控还没完成时，可确认后重新开始整队。预览中可检查目标模型、指令、共享输入与交接内容。重试可能产生费用或重复写入文件。
+- 恢复记录在成员调用前后和进度更新期间保存，使用 Windows 当前账户加密。最后一段来不及保存的内容、客户端未回传的正文、工具的内部状态及未发送草稿可能无法恢复。已保存的历史记录和记忆仍为本机明文。建议在升级前备份工作区。
 
-*以上均为 v0.8.6 测试界面，任务、模型回复与用量为演示数据。*
+### 复用与许可
 
-## 从 v0.8.2 到 v0.8.6
+桌面版由 Jeader-39 维护，供个人非商业用途免费使用。开发过程中使用了 OpenAI Codex 辅助编程、排查与测试。
 
+从 0.8.7 开始，公开仓库维护文档、示例截图和 [MIT 通用模块](modules/README.md)。桌面版的调度、恢复、模型接入和界面实现在私有仓库维护。公开源码压缩包不包含完整桌面工程，运行请下载 Windows ZIP。旧版本历史仍可查看，模块授权仅适用于明确标出的文件。
 
-
-- **0.8.6 · 长文与产出**　API 根据模型资料调整输出长度。收到长度截断信号且已有正文时，可自动续写并拼接。失败记录保留可用片段，和弦也会尝试将 API 残稿另存为 Markdown。每轮产出按日期和任务分目录，能在对话里打开文件夹、预览 PPTX、DOCX、XLSX 和 Markdown。
-- **0.8.5 · 协作台**　附件独立显示在输入框上方，记忆和技能分开管理。置顶排在最近任务上方，「全部」可搜索历史。
-- **0.8.4 · 连续修改**　从最近任务继续对话，重命名、置顶、归档或删除整段对话。可以拖动主控、执行和复核音符换位，按支持情况选择思考档位，导入文件夹和压缩包。
-- **0.8.3 · 并行与恢复**　多条旋律可以同时运行。查看每位成员的阶段与长时间无响应提示，单独停止、重试或替换执行成员。
+成员状态统计移植自 [T3 Code](https://github.com/pingdotgg/t3code/blob/d5bda09f5f92fbeaf93527ad1e541a4aa26cf68f/packages/client-runtime/src/state/subagentDisplay.ts#L56-L66)，保留 T3 Tools Inc. 的 MIT 许可。无需额外安装 T3 Code。详见 [许可边界](LICENSE.md)。
 
 
-## 目前的限制与反馈
+![中断恢复提示 · 使用隔离演示数据](docs/screenshots/restored87.png)
 
-仅支持 Windows x64，便携版未签名。本版用离线模拟响应测试了截断、续写和断线保存。真实模型的可用档位、权限与工具支持取决于账号和接入方式。没有收到正文时无法恢复内容，请检查续写衔接处。Office 预览可能缺少复杂排版和图片，Excel 仅显示首张工作表。
-
-自动续写默认开启，每位 API 成员最多追加两次请求，可能额外计费，确认页可关闭。工作区中的记忆和任务记录以明文保存在本机。请先用示例数据试用，升级前备份工作区。
-
-**下一步**拟优先改善中断恢复和重试预览，再完善按交付能力选择执行成员、多工作表查看与并行调度。详见[路线图](ROADMAP.md)。
-
-欢迎通过[公开 Issue](https://github.com/Jeader-39/ChordWeave/issues/new)、应用内「问题反馈」或[邮件](mailto:chordweave.feedback@outlook.com)反馈。请说明版本、模型与接入方式、复现步骤、预期和实际结果。附图前请遮挡密钥、路径和私人内容。
+欢迎通过 [Issues](https://github.com/Jeader-39/ChordWeave/issues/new) 或 [邮件](mailto:chordweave.feedback@outlook.com) 反馈，请提供版本和脱敏后的复现步骤。新任务默认选择全部记忆和技能，发送前请核对。
 
 ### 快速开始 · Quick start
 
@@ -76,7 +67,7 @@ Windows x64 · .NET Framework 4.8 · WebView2 Runtime
 - 通过「打开文件」或拖放添加 UTF-8 文本、代码、DOCX、XLSX、PPTX。在线任务的文本附件不设固定文件字节上限，大文件流式读取。Office 每份最多提取 800 万字符，单文件解压后的相关 XML 限 128 MB。仅提取文字。离线诊断仍使用短文本。
 - 大材料不再因超过 56,000 字符而被拒绝。确认后在本机 shared-v1 目录保存所选正文的明文副本，所有成员收到目录和预览，能用 read_shared 搜索或分段读取。每次最多 12,000 个 UTF-16 单元，受模型工具支持、调用次数和上下文限制。全选不保证每个模型通读每一段。删除任务时清理相应副本，导出 JSON 只含大材料索引与预览。
 
-## 0.8.6 使用说明
+## 0.8.7 使用说明
 
 - 新任务默认勾选全部记忆和技能，确认发送后所有成员可见。「记忆与技能」支持一键全选、全部取消和分组调整。发送前请核对个人信息和用量。大材料默认按需读取。
 - 将 UTF-8 文本或代码、DOCX、XLSX、PPTX 拖入窗口即可预览和勾选。Office 只提取文字，不传原文件，不做 OCR。单独拖入 SKILL.md 进入技能导入预览。附件仅保留在当前草稿，发送后所选内容会保存在本机任务记录。
@@ -109,7 +100,7 @@ Windows x64 · .NET Framework 4.8 · WebView2 Runtime
 
 本地回归测试通过。真实 Low 档测试中两端均完成文件写入，Codex 通过跨轮记忆检查。自动化测试回调拒绝了两端的图表操作，真实模型生成图表尚未验收。离线回放已验证授权与拒绝流程，并通过真实本地 MCP 服务生成 PNG。完整混合团队尚未做真实端到端验收。
 
-## 0.8.6 使用指南
+## 0.8.7 使用指南
 
 ### 具体型号与策略
 
@@ -161,16 +152,6 @@ CLI 事件和工具调用信息默认显示。Codex、Antigravity 以该目录�
 设置 → 关闭窗口时，选择完全退出或最小化到系统托盘，默认退出。双击托盘图标恢复，右键可退出。托盘模式将继续当前任务。
 沿用 %LOCALAPPDATA%\ChordWeave\workspace.json。不要同时用多个版本编辑同一工作区。记忆、职责、模型 ID 和历史快照以明文落盘，勿在其中写密钥。删除记忆不会清理旧记录。文件上限 20 MB，建议定期导出并清理历史。核验仅检查完整记录的摘要一致性，不验证来源或结论。支持 v0.3 三步记录核验。
 只读扫描 技能目录，支持 CHORDWEAVE_SKILLS 指定其他仓库根目录。只读 150000 字节以内的 SKILL.md，技能依赖声明未验证。
-
-## 构建与测试
-
-PowerShell 运行 .\build.ps1，首次从 NuGet 下载并校验 WebView2 SDK。.\build.ps1 -Test 构建独立 check\Check.exe，运行时在当前目录建立隔离工作区并保存测试截图。模型请求使用本地固定响应。Tests.cs 覆盖旧记录、5 人和 22 人团队、分工、停止、托盘模式及窄窗口。
-team.js 包含团队界面、调度和核验；app.js 包含本地数据操作、文稿规则及旧记录支持；models.js 和 Providers.cs 实现模型连接；Window.cs 提供原生窗口和消息桥。Lucide 许可见 THIRD-PARTY.md，WebView2 许可随发行包保留。
-
-
-语言列表始终使用简体中文和 English。启动即显示托盘图标，右键可退出，双击恢复窗口。运行中退出保留任务中断确认。
-模型设置支持长按约 0.36 秒拖动平台排序，或聚焦平台后按 Alt + ↑ / ↓。默认按成功记录分组，关闭成功优先可跨组排序。重置恢复原排序规则，不删除成功记录。排序及历史成功模型 ID 保存在 model-order.json，不保存密钥。
-
 
 ## 模型资料
 在模型设置中拉取并选择模型，或输入模型 ID，再打开「模型资料」。空白项跟随最近拉取的平台目录。手填值按平台和模型 ID 保存在本机 model-info.json 中，刷新时保留。「恢复平台值」会清除该模型全部手填项。已成功调用的执行模型未手填职责时，擅长领域会提供给主控分工。

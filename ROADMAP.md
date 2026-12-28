@@ -1,35 +1,17 @@
-# 和弦开发计划 · ChordWeave roadmap
+# 和弦 · ChordWeave roadmap
 
 [简体中文](README.md) · [English](README.en.md) · [反馈 / Issues](https://github.com/Jeader-39/ChordWeave/issues)
 
-## v0.8.7 Alpha · 已交付 / Shipped
+## v0.9.0 Alpha · 已交付 / Shipped
 
-- 任务开始调用成员后在本机保存加密恢复记录。重新启动时只恢复已落盘的内容，不主动重发。
-- 重试时预览模型、指令和交接内容，提示文件副作用和费用风险。主控未完成时支持确认后重新运行全队。
-- 独立发布四个 MIT 模块，桌面版个人非商业使用免费。
+- 圆桌竞案、独奏台、跨对话引用与共享材料。Roundtable, Solo, cross-chat references and shared materials.
+- 原生执行优先的任务分配、媒体检查和可选修正。Native-aware routing, media checks and optional corrections.
+- Windows 安装器、主题、交互教程与额度提醒。Windows Setup, themes, guided tour and quota alerts.
 
-Encrypted local recovery checkpoints, explicit retry previews, restart after an interrupted lead and independently reusable MIT components. The desktop build is free for personal non-commercial use.
+## 后续重点 / Priorities
 
-## v0.8.8 · 交付能力 / Assignment
+- 在更多真实客户端和环境中验证命令执行、工具权限、模型额度及圆桌长输出。Validate command receipts, permissions, quotas and long proposals across real providers.
+- 扩大干净 Windows 环境安装和升级测试，改善错误提示与诊断。Expand clean Windows installation and upgrade tests and improve diagnostics.
+- 改进跨成员交接、成品核验和长任务恢复。Improve handoffs, artifact verification and recovery for longer tasks.
 
-检查工具、权限与模型能力是否足够完成任务。区分可以看图、写提示词和真正生成图片的成员。区分请求的思考档位和实际确认值。
-
-Check tool availability, effective permissions and model capabilities before assigning work. Separate image understanding, prompt writing and actual image creation. Distinguish requested effort from confirmed effort.
-
-## v0.8.9 · 对话记忆 / Context management
-
-在发送前展示上下文估算，允许用户保留关键要求和选择需要再次使用的文件。
-
-Preview context estimates and let users retain key instructions and select earlier files explicitly.
-
-## v0.9.x · 协作与交付 / Collaboration
-
-评估跨成员委派、复核退回修改、多工作表预览和版本对比。争用桌面或同一服务时排队并说明等待原因。
-
-Explore delegation, review-driven corrections, worksheet selection and version comparison. Queue conflicting operations and explain waiting states.
-
-## 1.0 之前 / Before 1.0
-
-优先改进 Windows 升级、备份恢复、权限、性能及安装签名。其他平台仍在评估。以上计划会根据试用反馈调整。
-
-Prioritize Windows upgrades, backup and recovery, permissions, performance and signing. Other platforms remain under evaluation. Priorities may change with feedback.
+计划会根据反馈调整，暂无承诺日期。Priorities may change based on feedback. No fixed release dates.
